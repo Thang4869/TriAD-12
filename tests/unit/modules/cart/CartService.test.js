@@ -356,6 +356,127 @@ describe("CartService", () => {
     });
   });
 
+  describe("mutation ordering", () => {
+    it("serializes add followed by remove for the same product", async () => {
+      let finishAdd;
+      repository.addItem.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishAdd = resolve;
+          }),
+      );
+      repository.removeItem.mockResolvedValue([]);
+
+      const adding = service.add(1);
+      const removing = service.remove(1);
+
+      await Promise.resolve();
+      expect(repository.addItem).toHaveBeenCalledWith(1, 1);
+      expect(repository.removeItem).not.toHaveBeenCalled();
+
+      finishAdd([item()]);
+      await Promise.all([adding, removing]);
+
+      expect(repository.removeItem).toHaveBeenCalledWith(1);
+      expect(service.items).toEqual([]);
+    });
+
+    it("serializes increase followed by remove for the same product", async () => {
+      service.items = [item({ quantity: 1 })];
+      let finishIncrease;
+      repository.updateItem.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishIncrease = resolve;
+          }),
+      );
+      repository.removeItem.mockResolvedValue([]);
+
+      const increasing = service.increase(1);
+      const removing = service.remove(1);
+
+      await Promise.resolve();
+      expect(repository.updateItem).toHaveBeenCalledWith(1, 2);
+      expect(repository.removeItem).not.toHaveBeenCalled();
+
+      finishIncrease([item({ quantity: 2, subtotal: 200000 })]);
+      await Promise.all([increasing, removing]);
+
+      expect(repository.removeItem).toHaveBeenCalledWith(1);
+      expect(service.items).toEqual([]);
+    });
+
+    it("waits for pending mutations before clearing the cart", async () => {
+      service.items = [item({ quantity: 1 })];
+      let finishIncrease;
+      repository.updateItem.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishIncrease = resolve;
+          }),
+      );
+
+      const increasing = service.increase(1);
+      const clearing = service.clear();
+
+      await Promise.resolve();
+      expect(repository.clear).not.toHaveBeenCalled();
+
+      finishIncrease([item({ quantity: 2, subtotal: 200000 })]);
+      await Promise.all([increasing, clearing]);
+
+      expect(repository.clear).toHaveBeenCalledTimes(1);
+      expect(service.items).toEqual([]);
+      expect(eventBus.emit).toHaveBeenCalledWith(EVENTS.CART_CLEARED);
+    });
+
+    it("does not let a mutation submitted after clear overtake the clear", async () => {
+      service.items = [item()];
+      let finishClear;
+      repository.clear.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishClear = resolve;
+          }),
+      );
+      repository.addItem.mockResolvedValue([item({ id: 2, productId: 2 })]);
+
+      const clearing = service.clear();
+      const adding = service.add(2);
+
+      await vi.waitFor(() => {
+        expect(repository.clear).toHaveBeenCalledTimes(1);
+      });
+      expect(repository.addItem).not.toHaveBeenCalled();
+
+      finishClear();
+      await Promise.all([clearing, adding]);
+
+      expect(repository.addItem).toHaveBeenCalledWith(2, 1);
+      expect(service.items).toEqual([item({ id: 2, productId: 2 })]);
+    });
+
+    it("ignores a cart snapshot requested before a mutation", async () => {
+      let finishLoad;
+      repository.getCart.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishLoad = resolve;
+          }),
+      );
+      const staleLoad = service.load();
+
+      const latestItems = [item({ id: "latest-item" })];
+      repository.addItem.mockResolvedValue(latestItems);
+      await service.add(1);
+
+      finishLoad([item({ id: "stale-item" })]);
+      await staleLoad;
+
+      expect(service.items).toEqual(latestItems);
+    });
+  });
+
   describe("derived state", () => {
     it("calculates total, count and isEmpty", () => {
       service.items = [
