@@ -281,14 +281,44 @@ describe("bootstrap", () => {
     expect(LoggerMock.info).toHaveBeenCalledWith("Bootstrap complete!");
   });
 
+  it("should stop bootstrap and show an error when a component fails to load", async () => {
+    loadComponentsMock.mockResolvedValue([
+      { success: true, filePath: "../components/header.html" },
+      { success: false, filePath: "../components/footer.html" },
+    ]);
+    const { toast } = await import("../../../src/modules/toast/ToastService.js");
+    const { ProductsController } = await import(
+      "../../../src/modules/products/controllers/ProductsController.js"
+    );
+
+    await bootstrap();
+
+    expect(toast.error).toHaveBeenCalledWith(
+      "Không thể tải ứng dụng",
+      "Một số thành phần chưa tải được. Vui lòng tải lại trang.",
+    );
+    expect(ProductsController).not.toHaveBeenCalled();
+    expect(LoggerMock.error).toHaveBeenCalledWith(
+      "Bootstrap failed:",
+      expect.objectContaining({
+        message: "Failed to load components: ../components/footer.html",
+      }),
+    );
+  });
+
   it("should handle errors and log error", async () => {
     loadComponentsMock.mockRejectedValue(new Error("Load error"));
+    const { toast } = await import("../../../src/modules/toast/ToastService.js");
 
     await bootstrap();
 
     expect(LoggerMock.error).toHaveBeenCalledWith(
       "Bootstrap failed:",
       expect.any(Error),
+    );
+    expect(toast.error).toHaveBeenCalledWith(
+      "Không thể tải ứng dụng",
+      "Một số thành phần chưa tải được. Vui lòng tải lại trang.",
     );
   });
 
