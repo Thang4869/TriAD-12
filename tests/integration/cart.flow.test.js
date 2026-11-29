@@ -139,6 +139,15 @@ describe("Cart Flow Integration", () => {
     });
 
     await bootstrap();
+
+    // The flow is authenticated; keep the test focused on cart mutation rather
+    // than the auth modal's interactive login path.
+    authService.currentUser = {
+      id: "user-1",
+      email: "test@example.com",
+      firstName: "Test",
+    };
+    window.authController.requireAuth = (action) => action();
   });
 
   afterEach(() => {
