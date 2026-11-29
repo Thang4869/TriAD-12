@@ -444,8 +444,9 @@ describe("CartService", () => {
       const clearing = service.clear();
       const adding = service.add(2);
 
-      await Promise.resolve();
-      expect(repository.clear).toHaveBeenCalledTimes(1);
+      await vi.waitFor(() => {
+        expect(repository.clear).toHaveBeenCalledTimes(1);
+      });
       expect(repository.addItem).not.toHaveBeenCalled();
 
       finishClear();
