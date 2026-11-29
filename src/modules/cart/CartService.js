@@ -15,7 +15,7 @@ export class CartService {
     this._mutationInFlight = false;
   }
 
-  _enqueueProductMutation(_productId, mutation) {
+  _enqueueCartMutation(mutation) {
     const startMutation = () => {
       try {
         return Promise.resolve(mutation());
@@ -103,7 +103,7 @@ export class CartService {
 
   async add(productId, quantity = 1) {
     const version = this._sessionVersion;
-    return this._enqueueProductMutation(productId, async () => {
+    return this._enqueueCartMutation(async () => {
       await this._executeMutation(version, () =>
         this.repository.addItem(productId, quantity),
       );
@@ -114,7 +114,7 @@ export class CartService {
 
   async remove(productId) {
     const version = this._sessionVersion;
-    return this._enqueueProductMutation(productId, async () => {
+    return this._enqueueCartMutation(async () => {
       await this._executeMutation(version, () =>
         this.repository.removeItem(productId),
       );
@@ -125,7 +125,7 @@ export class CartService {
 
   async increase(productId) {
     const version = this._sessionVersion;
-    return this._enqueueProductMutation(productId, async () => {
+    return this._enqueueCartMutation(async () => {
       await this._executeMutation(version, async () => {
         const current = this.items.find((item) => item.id === productId);
         const newQuantity = (current?.quantity || 0) + 1;
@@ -137,7 +137,7 @@ export class CartService {
 
   async decrease(productId) {
     const version = this._sessionVersion;
-    return this._enqueueProductMutation(productId, async () => {
+    return this._enqueueCartMutation(async () => {
       if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
 
       const current = this.items.find((item) => item.id === productId);
@@ -155,7 +155,7 @@ export class CartService {
 
   async clear() {
     const version = this._sessionVersion;
-    return this._enqueueProductMutation(null, async () => {
+    return this._enqueueCartMutation(async () => {
       if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
 
       ++this._mutationVersion;
