@@ -10,70 +10,170 @@ export class CartService {
     this.repository = repository;
     this.items = [];
     this._sessionVersion = 0;
+    this._mutationVersion = 0;
+    this._mutationQueue = Promise.resolve();
+    this._mutationInFlight = false;
+  }
+
+  _enqueueCartMutation(mutation) {
+    const startMutation = () => {
+      try {
+        return Promise.resolve(mutation());
+      } catch (error) {
+        return Promise.reject(error);
+      }
+    };
+
+    // Start the first operation synchronously. This preserves the service's
+    // immediate invocation contract while later operations wait in FIFO order.
+    const pending = this._mutationInFlight
+      ? this._mutationQueue.catch(() => undefined).then(startMutation)
+      : startMutation();
+
+    this._mutationInFlight = true;
+    this._mutationQueue = pending;
+
+    const releaseQueue = () => {
+      if (this._mutationQueue === pending) {
+        this._mutationInFlight = false;
+      }
+    };
+    pending.then(releaseQueue, releaseQueue);
+
+    return pending;
+  }
+
+  async _executeMutation(version, mutation) {
+    if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
+
+    const mutationVersion = ++this._mutationVersion;
+    try {
+      const items = await mutation();
+      if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
+
+      if (mutationVersion !== this._mutationVersion) return this.items;
+
+      ++this._mutationVersion;
+      this._apply(items, version);
+      return this.items;
+    } catch (error) {
+      if (
+        version === this._sessionVersion &&
+        mutationVersion === this._mutationVersion
+      ) {
+        ++this._mutationVersion;
+        try {
+          const latestItems = await this.repository.getCart();
+          if (version === this._sessionVersion) {
+            ++this._mutationVersion;
+            this._apply(latestItems, version);
+          }
+        } catch {
+          // Keep the last known cart if reconciliation is unavailable.
+        }
+      }
+      throw error;
+    }
   }
 
   async load() {
     const version = this._sessionVersion;
+    const mutationVersion = this._mutationVersion;
     let items;
     try {
       items = await this.repository.getCart();
     } catch (error) {
-      // Chưa đăng nhập (401) -> coi như giỏ trống, không phải lỗi cần báo cho user.
-      items = [];
+      if (
+        version !== this._sessionVersion ||
+        mutationVersion !== this._mutationVersion
+      ) {
+        return this.items;
+      }
+      throw error;
     }
-    this._apply(items, version);
+
+    if (
+      version === this._sessionVersion &&
+      mutationVersion === this._mutationVersion
+    ) {
+      this._apply(items, version);
+    }
     return this.items;
   }
 
   async add(productId, quantity = 1) {
     const version = this._sessionVersion;
-    const items = await this.repository.addItem(productId, quantity);
-    if (!this._apply(items, version)) throw new Error(SESSION_CHANGED);
-    eventBus.emit(EVENTS.CART_ITEM_ADDED, { productId, quantity });
-    return this.items;
+    return this._enqueueCartMutation(async () => {
+      await this._executeMutation(version, () =>
+        this.repository.addItem(productId, quantity),
+      );
+      eventBus.emit(EVENTS.CART_ITEM_ADDED, { productId, quantity });
+      return this.items;
+    });
   }
 
   async remove(productId) {
     const version = this._sessionVersion;
-    const items = await this.repository.removeItem(productId);
-    if (!this._apply(items, version)) throw new Error(SESSION_CHANGED);
-    eventBus.emit(EVENTS.CART_ITEM_REMOVED, { productId });
-    return this.items;
+    return this._enqueueCartMutation(async () => {
+      await this._executeMutation(version, () =>
+        this.repository.removeItem(productId),
+      );
+      eventBus.emit(EVENTS.CART_ITEM_REMOVED, { productId });
+      return this.items;
+    });
   }
 
   async increase(productId) {
     const version = this._sessionVersion;
-    const current = this.items.find((i) => i.id === productId);
-    const newQuantity = (current?.quantity || 0) + 1;
-    const items = await this.repository.updateItem(productId, newQuantity);
-    if (!this._apply(items, version)) throw new Error(SESSION_CHANGED);
-    return this.items;
+    return this._enqueueCartMutation(async () => {
+      await this._executeMutation(version, async () => {
+        const current = this.items.find((item) => item.id === productId);
+        const newQuantity = (current?.quantity || 0) + 1;
+        return this.repository.updateItem(productId, newQuantity);
+      });
+      return this.items;
+    });
   }
 
   async decrease(productId) {
     const version = this._sessionVersion;
-    const current = this.items.find((i) => i.id === productId);
-    if (!current) return this.items;
-    const newQuantity = current.quantity - 1;
-    const items =
-      newQuantity <= 0
-        ? await this.repository.removeItem(productId)
-        : await this.repository.updateItem(productId, newQuantity);
-    if (!this._apply(items, version)) throw new Error(SESSION_CHANGED);
-    return this.items;
+    return this._enqueueCartMutation(async () => {
+      if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
+
+      const current = this.items.find((item) => item.id === productId);
+      if (!current) return this.items;
+
+      await this._executeMutation(version, () => {
+        const newQuantity = current.quantity - 1;
+        return newQuantity <= 0
+          ? this.repository.removeItem(productId)
+          : this.repository.updateItem(productId, newQuantity);
+      });
+      return this.items;
+    });
   }
 
   async clear() {
     const version = this._sessionVersion;
-    await this.repository.clear();
-    if (!this._apply([], version)) throw new Error(SESSION_CHANGED);
-    eventBus.emit(EVENTS.CART_CLEARED);
-    return this.items;
+    return this._enqueueCartMutation(async () => {
+      if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
+
+      ++this._mutationVersion;
+      await this.repository.clear();
+
+      if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
+
+      ++this._mutationVersion;
+      this._apply([], version);
+      eventBus.emit(EVENTS.CART_CLEARED);
+      return this.items;
+    });
   }
 
   // Authentication changes clear only this view; the server cart is retained.
   reset() {
     this._sessionVersion += 1;
+    this._mutationVersion += 1;
     this.items = [];
     this.notify();
     return this.items;

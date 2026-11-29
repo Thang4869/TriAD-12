@@ -174,20 +174,43 @@ describe("CartService", () => {
       });
     });
 
-    it("uses an empty cart when repository load fails", async () => {
-      repository.getCart.mockRejectedValue(new Error("Unauthorized"));
+    it.each([
+      ["expired session", 401],
+      ["server failure", 500],
+      ["network failure", 0],
+    ])("preserves the current cart when loading fails with %s", async (_label, status) => {
+      const currentItems = [item({ id: "existing-item" })];
+      const error = Object.assign(new Error("Cart load failed"), { status });
+      service.items = currentItems;
+      repository.getCart.mockRejectedValue(error);
 
-      const result = await service.load();
+      await expect(service.load()).rejects.toBe(error);
 
-      expect(result).toEqual([]);
-      expect(service.items).toEqual([]);
-      expect(service.isEmpty).toBe(true);
-      expect(eventBus.emit).toHaveBeenCalledWith(EVENTS.CART_UPDATED, {
-        items: [],
-        total: 0,
-        count: 0,
-        isEmpty: true,
-      });
+      expect(service.items).toBe(currentItems);
+      expect(service.isEmpty).toBe(false);
+      expect(eventBus.emit).not.toHaveBeenCalledWith(
+        EVENTS.CART_UPDATED,
+        expect.anything(),
+      );
+    });
+
+    it("ignores a failed cart load after the session has changed", async () => {
+      let rejectLoad;
+      repository.getCart.mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectLoad = reject;
+          }),
+      );
+      const oldLoad = service.load();
+      const currentItems = [item({ id: "new-session-item" })];
+      service.reset();
+      service.items = currentItems;
+
+      rejectLoad(Object.assign(new Error("Old session failed"), { status: 500 }));
+
+      await expect(oldLoad).resolves.toBe(currentItems);
+      expect(service.items).toBe(currentItems);
     });
   });
 
@@ -252,6 +275,21 @@ describe("CartService", () => {
 
       expect(repository.updateItem).toHaveBeenCalledWith(99, 1);
     });
+
+    it("serializes concurrent increases for the same product", async () => {
+      service.items = [item({ quantity: 1 })];
+      repository.updateItem.mockImplementation(async (productId, quantity) => [
+        item({ quantity, subtotal: quantity * 100000 }),
+      ]);
+
+      await Promise.all([service.increase(1), service.increase(1)]);
+
+      expect(repository.updateItem.mock.calls).toEqual([
+        [1, 2],
+        [1, 3],
+      ]);
+      expect(service.items[0].quantity).toBe(3);
+    });
   });
 
   describe("decrease", () => {
@@ -287,6 +325,22 @@ describe("CartService", () => {
       expect(repository.removeItem).not.toHaveBeenCalled();
       expect(repository.updateItem).not.toHaveBeenCalled();
     });
+
+    it("serializes concurrent decreases for the same product", async () => {
+      service.items = [item({ quantity: 3, subtotal: 300000 })];
+      repository.updateItem.mockImplementation(async (productId, quantity) => [
+        item({ quantity, subtotal: quantity * 100000 }),
+      ]);
+
+      await Promise.all([service.decrease(1), service.decrease(1)]);
+
+      expect(repository.updateItem.mock.calls).toEqual([
+        [1, 2],
+        [1, 1],
+      ]);
+      expect(service.items[0].quantity).toBe(1);
+      expect(repository.removeItem).not.toHaveBeenCalled();
+    });
   });
 
   describe("clear", () => {
@@ -299,6 +353,127 @@ describe("CartService", () => {
       expect(result).toEqual([]);
       expect(service.items).toEqual([]);
       expect(eventBus.emit).toHaveBeenCalledWith(EVENTS.CART_CLEARED);
+    });
+  });
+
+  describe("mutation ordering", () => {
+    it("serializes add followed by remove for the same product", async () => {
+      let finishAdd;
+      repository.addItem.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishAdd = resolve;
+          }),
+      );
+      repository.removeItem.mockResolvedValue([]);
+
+      const adding = service.add(1);
+      const removing = service.remove(1);
+
+      await Promise.resolve();
+      expect(repository.addItem).toHaveBeenCalledWith(1, 1);
+      expect(repository.removeItem).not.toHaveBeenCalled();
+
+      finishAdd([item()]);
+      await Promise.all([adding, removing]);
+
+      expect(repository.removeItem).toHaveBeenCalledWith(1);
+      expect(service.items).toEqual([]);
+    });
+
+    it("serializes increase followed by remove for the same product", async () => {
+      service.items = [item({ quantity: 1 })];
+      let finishIncrease;
+      repository.updateItem.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishIncrease = resolve;
+          }),
+      );
+      repository.removeItem.mockResolvedValue([]);
+
+      const increasing = service.increase(1);
+      const removing = service.remove(1);
+
+      await Promise.resolve();
+      expect(repository.updateItem).toHaveBeenCalledWith(1, 2);
+      expect(repository.removeItem).not.toHaveBeenCalled();
+
+      finishIncrease([item({ quantity: 2, subtotal: 200000 })]);
+      await Promise.all([increasing, removing]);
+
+      expect(repository.removeItem).toHaveBeenCalledWith(1);
+      expect(service.items).toEqual([]);
+    });
+
+    it("waits for pending mutations before clearing the cart", async () => {
+      service.items = [item({ quantity: 1 })];
+      let finishIncrease;
+      repository.updateItem.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishIncrease = resolve;
+          }),
+      );
+
+      const increasing = service.increase(1);
+      const clearing = service.clear();
+
+      await Promise.resolve();
+      expect(repository.clear).not.toHaveBeenCalled();
+
+      finishIncrease([item({ quantity: 2, subtotal: 200000 })]);
+      await Promise.all([increasing, clearing]);
+
+      expect(repository.clear).toHaveBeenCalledTimes(1);
+      expect(service.items).toEqual([]);
+      expect(eventBus.emit).toHaveBeenCalledWith(EVENTS.CART_CLEARED);
+    });
+
+    it("does not let a mutation submitted after clear overtake the clear", async () => {
+      service.items = [item()];
+      let finishClear;
+      repository.clear.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishClear = resolve;
+          }),
+      );
+      repository.addItem.mockResolvedValue([item({ id: 2, productId: 2 })]);
+
+      const clearing = service.clear();
+      const adding = service.add(2);
+
+      await vi.waitFor(() => {
+        expect(repository.clear).toHaveBeenCalledTimes(1);
+      });
+      expect(repository.addItem).not.toHaveBeenCalled();
+
+      finishClear();
+      await Promise.all([clearing, adding]);
+
+      expect(repository.addItem).toHaveBeenCalledWith(2, 1);
+      expect(service.items).toEqual([item({ id: 2, productId: 2 })]);
+    });
+
+    it("ignores a cart snapshot requested before a mutation", async () => {
+      let finishLoad;
+      repository.getCart.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishLoad = resolve;
+          }),
+      );
+      const staleLoad = service.load();
+
+      const latestItems = [item({ id: "latest-item" })];
+      repository.addItem.mockResolvedValue(latestItems);
+      await service.add(1);
+
+      finishLoad([item({ id: "stale-item" })]);
+      await staleLoad;
+
+      expect(service.items).toEqual(latestItems);
     });
   });
 
