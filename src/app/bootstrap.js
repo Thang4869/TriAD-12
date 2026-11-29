@@ -197,6 +197,15 @@ export async function bootstrap() {
     const currentPage = getCurrentPage();
     const components = getComponentsForPage(currentPage);
     const results = await loadComponents(components);
+    const failed = results.filter(({ success }) => !success);
+
+    if (failed.length > 0) {
+      throw new Error(
+        `Failed to load components: ${
+          failed.map(({ filePath }) => filePath).join(", ")
+        }`,
+      );
+    }
 
     setTimeout(() => {
       notificationController.reinit();
@@ -291,5 +300,9 @@ export async function bootstrap() {
     Logger.info("Bootstrap complete!");
   } catch (error) {
     Logger.error("Bootstrap failed:", error);
+    toast.error(
+      "Không thể tải ứng dụng",
+      "Một số thành phần chưa tải được. Vui lòng tải lại trang.",
+    );
   }
 }
