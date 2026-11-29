@@ -1,5 +1,6 @@
-import { screen, fireEvent, waitFor } from "@testing-library/dom";
+import { fireEvent, waitFor } from "@testing-library/dom";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { apiService } from "../../src/shared/services/api.service.js";
 import { bootstrap } from "../../src/app/bootstrap.js";
 import { ProductModel } from "../../src/shared/models/ProductModel.js";
 import { notificationController } from "../../src/modules/notification/index.js";
@@ -20,6 +21,7 @@ describe("Search Flow Integration", () => {
       <div id="product-modal-container"></div>
       <div id="checkout-modal-container"></div>
       <div id="success-modal-container"></div>
+      <div id="auth-modal-container"></div>
       <div id="cart-overlay"></div>
       <span id="cart-badge">0</span>
       <button id="cart-icon-btn">Cart</button>
@@ -30,6 +32,13 @@ describe("Search Flow Integration", () => {
     `;
 
     vi.useFakeTimers();
+    vi.spyOn(apiService, "get").mockResolvedValue({
+      products: [],
+      total: 0,
+      page: 1,
+      limit: 12,
+      totalPages: 1,
+    });
 
     await bootstrap();
 
@@ -61,7 +70,7 @@ describe("Search Flow Integration", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.clearAllTimers();
-    vi.clearAllMocks();
+    vi.restoreAllMocks();
     document.body.innerHTML = "";
     if (
       notificationController &&
@@ -101,12 +110,10 @@ describe("Search Flow Integration", () => {
 
     fireEvent.input(searchInput, { target: { value: "glass" } });
 
-    await waitFor(
-      () => {
-        expect(suggestionContainer.classList.contains("hidden")).toBe(false);
-      },
-      { timeout: 500 },
-    );
+    // Suggestions are rendered synchronously by the input handler. Waiting with
+    // Testing Library while Vitest fake timers are active can stall the test.
+    expect(suggestionContainer.classList.contains("hidden")).toBe(false);
+    expect(suggestionContainer.textContent).toContain("Glass Container");
   });
 
   it("should hide suggestions when search is empty", async () => {
