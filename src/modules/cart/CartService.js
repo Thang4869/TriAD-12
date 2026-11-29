@@ -11,36 +11,34 @@ export class CartService {
     this.items = [];
     this._sessionVersion = 0;
     this._mutationVersion = 0;
-    this._productMutationQueues = new Map();
     this._mutationQueue = Promise.resolve();
-    this._pendingMutations = new Set();
-    this._clearBarrier = Promise.resolve();
+    this._mutationInFlight = false;
   }
 
-  _enqueueProductMutation(productId, mutation) {
-    const previousProductMutation = this._productMutationQueues.get(productId);
-    const previousMutation = this._mutationQueue;
-    const clearBarrier = this._clearBarrier;
-
-    // Repository mutations return a full-cart snapshot. Serialize writes globally
-    // as well as per product so a later snapshot cannot omit an earlier write.
-    const pending = Promise.all([
-      previousProductMutation?.catch(() => undefined) ?? Promise.resolve(),
-      previousMutation.catch(() => undefined),
-      clearBarrier.catch(() => undefined),
-    ]).then(mutation);
-
-    this._productMutationQueues.set(productId, pending);
-    this._mutationQueue = pending;
-    this._pendingMutations.add(pending);
-
-    const cleanup = () => {
-      this._pendingMutations.delete(pending);
-      if (this._productMutationQueues.get(productId) === pending) {
-        this._productMutationQueues.delete(productId);
+  _enqueueProductMutation(_productId, mutation) {
+    const startMutation = () => {
+      try {
+        return Promise.resolve(mutation());
+      } catch (error) {
+        return Promise.reject(error);
       }
     };
-    pending.then(cleanup, cleanup);
+
+    // Start the first operation synchronously. This preserves the service's
+    // immediate invocation contract while later operations wait in FIFO order.
+    const pending = this._mutationInFlight
+      ? this._mutationQueue.catch(() => undefined).then(startMutation)
+      : startMutation();
+
+    this._mutationInFlight = true;
+    this._mutationQueue = pending;
+
+    const releaseQueue = () => {
+      if (this._mutationQueue === pending) {
+        this._mutationInFlight = false;
+      }
+    };
+    pending.then(releaseQueue, releaseQueue);
 
     return pending;
   }
@@ -53,28 +51,25 @@ export class CartService {
       const items = await mutation();
       if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
 
-      // A newer mutation or clear owns the cart snapshot now.
       if (mutationVersion !== this._mutationVersion) return this.items;
 
-      this._mutationVersion += 1;
+      ++this._mutationVersion;
       this._apply(items, version);
       return this.items;
     } catch (error) {
-      // If this was the latest failed write, reconcile the view with the server.
-      // A later mutation will perform its own reconciliation if it fails instead.
       if (
         version === this._sessionVersion &&
         mutationVersion === this._mutationVersion
       ) {
-        this._mutationVersion += 1;
+        ++this._mutationVersion;
         try {
           const latestItems = await this.repository.getCart();
           if (version === this._sessionVersion) {
-            this._mutationVersion += 1;
+            ++this._mutationVersion;
             this._apply(latestItems, version);
           }
         } catch {
-          // Preserve the last known cart when reconciliation is unavailable.
+          // Keep the last known cart if reconciliation is unavailable.
         }
       }
       throw error;
@@ -88,7 +83,6 @@ export class CartService {
     try {
       items = await this.repository.getCart();
     } catch (error) {
-      // Ignore requests made obsolete by a session or cart mutation.
       if (
         version !== this._sessionVersion ||
         mutationVersion !== this._mutationVersion
@@ -131,7 +125,6 @@ export class CartService {
 
   async increase(productId) {
     const version = this._sessionVersion;
-
     return this._enqueueProductMutation(productId, async () => {
       await this._executeMutation(version, async () => {
         const current = this.items.find((item) => item.id === productId);
@@ -144,7 +137,6 @@ export class CartService {
 
   async decrease(productId) {
     const version = this._sessionVersion;
-
     return this._enqueueProductMutation(productId, async () => {
       if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
 
@@ -163,30 +155,19 @@ export class CartService {
 
   async clear() {
     const version = this._sessionVersion;
-    const pendingMutations = [...this._pendingMutations];
-    const previousClear = this._clearBarrier;
+    return this._enqueueProductMutation(null, async () => {
+      if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
 
-    // Publish the barrier synchronously: mutations submitted after this point
-    // wait until every earlier mutation and this clear have completed.
-    const clearTask = previousClear
-      .catch(() => undefined)
-      .then(() => Promise.allSettled(pendingMutations))
-      .then(async () => {
-        if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
+      ++this._mutationVersion;
+      await this.repository.clear();
 
-        ++this._mutationVersion;
-        await this.repository.clear();
+      if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
 
-        if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
-
-        ++this._mutationVersion;
-        this._apply([], version);
-        eventBus.emit(EVENTS.CART_CLEARED);
-        return this.items;
-      });
-
-    this._clearBarrier = clearTask.catch(() => undefined);
-    return clearTask;
+      ++this._mutationVersion;
+      this._apply([], version);
+      eventBus.emit(EVENTS.CART_CLEARED);
+      return this.items;
+    });
   }
 
   // Authentication changes clear only this view; the server cart is retained.
