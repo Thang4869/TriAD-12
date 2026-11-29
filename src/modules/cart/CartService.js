@@ -10,65 +10,134 @@ export class CartService {
     this.repository = repository;
     this.items = [];
     this._sessionVersion = 0;
+    this._mutationVersion = 0;
     this._productMutationQueues = new Map();
+    this._mutationQueue = Promise.resolve();
+    this._pendingMutations = new Set();
+    this._clearBarrier = Promise.resolve();
   }
 
-  async _enqueueProductMutation(productId, mutation) {
-    const previous = this._productMutationQueues.get(productId);
-    const pending = previous
-      ? previous.catch(() => undefined).then(mutation)
-      : mutation();
-    this._productMutationQueues.set(productId, pending);
+  _enqueueProductMutation(productId, mutation) {
+    const previousProductMutation = this._productMutationQueues.get(productId);
+    const previousMutation = this._mutationQueue;
+    const clearBarrier = this._clearBarrier;
 
-    try {
-      return await pending;
-    } finally {
+    // Repository mutations return a full-cart snapshot. Serialize writes globally
+    // as well as per product so a later snapshot cannot omit an earlier write.
+    const pending = Promise.all([
+      previousProductMutation?.catch(() => undefined) ?? Promise.resolve(),
+      previousMutation.catch(() => undefined),
+      clearBarrier.catch(() => undefined),
+    ]).then(mutation);
+
+    this._productMutationQueues.set(productId, pending);
+    this._mutationQueue = pending;
+    this._pendingMutations.add(pending);
+
+    const cleanup = () => {
+      this._pendingMutations.delete(pending);
       if (this._productMutationQueues.get(productId) === pending) {
         this._productMutationQueues.delete(productId);
       }
+    };
+    pending.then(cleanup, cleanup);
+
+    return pending;
+  }
+
+  async _executeMutation(version, mutation) {
+    if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
+
+    const mutationVersion = ++this._mutationVersion;
+    try {
+      const items = await mutation();
+      if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
+
+      // A newer mutation or clear owns the cart snapshot now.
+      if (mutationVersion !== this._mutationVersion) return this.items;
+
+      this._mutationVersion += 1;
+      this._apply(items, version);
+      return this.items;
+    } catch (error) {
+      // If this was the latest failed write, reconcile the view with the server.
+      // A later mutation will perform its own reconciliation if it fails instead.
+      if (
+        version === this._sessionVersion &&
+        mutationVersion === this._mutationVersion
+      ) {
+        this._mutationVersion += 1;
+        try {
+          const latestItems = await this.repository.getCart();
+          if (version === this._sessionVersion) {
+            this._mutationVersion += 1;
+            this._apply(latestItems, version);
+          }
+        } catch {
+          // Preserve the last known cart when reconciliation is unavailable.
+        }
+      }
+      throw error;
     }
   }
 
   async load() {
     const version = this._sessionVersion;
+    const mutationVersion = this._mutationVersion;
     let items;
     try {
       items = await this.repository.getCart();
     } catch (error) {
-      // Ignore responses from an older session; preserve the current session state.
-      if (version !== this._sessionVersion) return this.items;
+      // Ignore requests made obsolete by a session or cart mutation.
+      if (
+        version !== this._sessionVersion ||
+        mutationVersion !== this._mutationVersion
+      ) {
+        return this.items;
+      }
       throw error;
     }
-    this._apply(items, version);
+
+    if (
+      version === this._sessionVersion &&
+      mutationVersion === this._mutationVersion
+    ) {
+      this._apply(items, version);
+    }
     return this.items;
   }
 
   async add(productId, quantity = 1) {
     const version = this._sessionVersion;
-    const items = await this.repository.addItem(productId, quantity);
-    if (!this._apply(items, version)) throw new Error(SESSION_CHANGED);
-    eventBus.emit(EVENTS.CART_ITEM_ADDED, { productId, quantity });
-    return this.items;
+    return this._enqueueProductMutation(productId, async () => {
+      await this._executeMutation(version, () =>
+        this.repository.addItem(productId, quantity),
+      );
+      eventBus.emit(EVENTS.CART_ITEM_ADDED, { productId, quantity });
+      return this.items;
+    });
   }
 
   async remove(productId) {
     const version = this._sessionVersion;
-    const items = await this.repository.removeItem(productId);
-    if (!this._apply(items, version)) throw new Error(SESSION_CHANGED);
-    eventBus.emit(EVENTS.CART_ITEM_REMOVED, { productId });
-    return this.items;
+    return this._enqueueProductMutation(productId, async () => {
+      await this._executeMutation(version, () =>
+        this.repository.removeItem(productId),
+      );
+      eventBus.emit(EVENTS.CART_ITEM_REMOVED, { productId });
+      return this.items;
+    });
   }
 
   async increase(productId) {
     const version = this._sessionVersion;
 
     return this._enqueueProductMutation(productId, async () => {
-      if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
-
-      const current = this.items.find((i) => i.id === productId);
-      const newQuantity = (current?.quantity || 0) + 1;
-      const items = await this.repository.updateItem(productId, newQuantity);
-      if (!this._apply(items, version)) throw new Error(SESSION_CHANGED);
+      await this._executeMutation(version, async () => {
+        const current = this.items.find((item) => item.id === productId);
+        const newQuantity = (current?.quantity || 0) + 1;
+        return this.repository.updateItem(productId, newQuantity);
+      });
       return this.items;
     });
   }
@@ -79,30 +148,51 @@ export class CartService {
     return this._enqueueProductMutation(productId, async () => {
       if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
 
-      const current = this.items.find((i) => i.id === productId);
+      const current = this.items.find((item) => item.id === productId);
       if (!current) return this.items;
 
-      const newQuantity = current.quantity - 1;
-      const items =
-        newQuantity <= 0
-          ? await this.repository.removeItem(productId)
-          : await this.repository.updateItem(productId, newQuantity);
-      if (!this._apply(items, version)) throw new Error(SESSION_CHANGED);
+      await this._executeMutation(version, () => {
+        const newQuantity = current.quantity - 1;
+        return newQuantity <= 0
+          ? this.repository.removeItem(productId)
+          : this.repository.updateItem(productId, newQuantity);
+      });
       return this.items;
     });
   }
 
   async clear() {
     const version = this._sessionVersion;
-    await this.repository.clear();
-    if (!this._apply([], version)) throw new Error(SESSION_CHANGED);
-    eventBus.emit(EVENTS.CART_CLEARED);
-    return this.items;
+    const pendingMutations = [...this._pendingMutations];
+    const previousClear = this._clearBarrier;
+
+    // Publish the barrier synchronously: mutations submitted after this point
+    // wait until every earlier mutation and this clear have completed.
+    const clearTask = previousClear
+      .catch(() => undefined)
+      .then(() => Promise.allSettled(pendingMutations))
+      .then(async () => {
+        if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
+
+        ++this._mutationVersion;
+        await this.repository.clear();
+
+        if (version !== this._sessionVersion) throw new Error(SESSION_CHANGED);
+
+        ++this._mutationVersion;
+        this._apply([], version);
+        eventBus.emit(EVENTS.CART_CLEARED);
+        return this.items;
+      });
+
+    this._clearBarrier = clearTask.catch(() => undefined);
+    return clearTask;
   }
 
   // Authentication changes clear only this view; the server cart is retained.
   reset() {
     this._sessionVersion += 1;
+    this._mutationVersion += 1;
     this.items = [];
     this.notify();
     return this.items;
