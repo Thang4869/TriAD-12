@@ -385,3 +385,128 @@ describe("ProductsService zero-value query parameters", () => {
     );
   });
 });
+
+
+describe("ProductsService request concurrency", () => {
+  const deferred = () => {
+    let resolve;
+    let reject;
+    const promise = new Promise((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  };
+
+  const resultFor = (items, page = 1, totalPages = 1) => ({
+    products: items,
+    page,
+    totalPages,
+    total: items.length,
+  });
+
+  it("keeps the newest replacement when responses resolve out of order", async () => {
+    const first = deferred();
+    const second = deferred();
+    const repository = {
+      findPage: vi.fn()
+        .mockReturnValueOnce(first.promise)
+        .mockReturnValueOnce(second.promise),
+    };
+    const eventBus = { emit: vi.fn() };
+    const instance = new ProductsService(repository, eventBus);
+
+    const olderRequest = instance.updateFilters({ keyword: "old" });
+    const newerRequest = instance.updateFilters({ keyword: "new" });
+
+    second.resolve(resultFor([{ id: "new", name: "Newest result" }]));
+    await newerRequest;
+    first.resolve(resultFor([{ id: "old", name: "Stale result" }]));
+    await olderRequest;
+
+    expect(instance.products).toEqual([
+      { id: "new", name: "Newest result" },
+    ]);
+    expect(instance.filters.keyword).toBe("new");
+  });
+
+  it("discards pagination started before a replacement request", async () => {
+    const pagination = deferred();
+    const replacement = deferred();
+    const initialProducts = [{ id: "initial", name: "Initial" }];
+    const repository = {
+      findPage: vi.fn()
+        .mockResolvedValueOnce(resultFor(initialProducts, 1, 2))
+        .mockReturnValueOnce(pagination.promise)
+        .mockReturnValueOnce(replacement.promise),
+    };
+    const eventBus = { emit: vi.fn() };
+    const instance = new ProductsService(repository, eventBus);
+
+    await instance.load();
+    const stalePagination = instance.loadMore();
+    const newFilterRequest = instance.updateFilters({ keyword: "filtered" });
+
+    pagination.resolve(resultFor([{ id: "stale", name: "Stale page" }], 2, 2));
+    expect(await stalePagination).toEqual([]);
+
+    replacement.resolve(resultFor([{ id: "filtered", name: "Filtered" }]));
+    await newFilterRequest;
+
+    expect(instance.products).toEqual([
+      { id: "filtered", name: "Filtered" },
+    ]);
+    expect(instance.page).toBe(1);
+  });
+
+  it("does not start pagination while the first-page replacement is pending", async () => {
+    const replacement = deferred();
+    const repository = {
+      findPage: vi.fn()
+        .mockResolvedValueOnce(resultFor([{ id: "initial" }], 1, 2))
+        .mockReturnValueOnce(replacement.promise),
+    };
+    const eventBus = { emit: vi.fn() };
+    const instance = new ProductsService(repository, eventBus);
+
+    await instance.load();
+    const pendingReplacement = instance.updateFilters({ keyword: "new" });
+
+    await expect(instance.loadMore()).resolves.toEqual([]);
+    expect(repository.findPage).toHaveBeenCalledTimes(2);
+
+    replacement.resolve(resultFor([{ id: "new" }]));
+    await pendingReplacement;
+  });
+
+  it("lets only the latest replacement finish the loading state", async () => {
+    const first = deferred();
+    const second = deferred();
+    const repository = {
+      findPage: vi.fn()
+        .mockReturnValueOnce(first.promise)
+        .mockReturnValueOnce(second.promise),
+    };
+    const eventBus = { emit: vi.fn() };
+    const instance = new ProductsService(repository, eventBus);
+
+    const olderRequest = instance.updateFilters({ keyword: "old" });
+    const newerRequest = instance.updateFilters({ keyword: "new" });
+
+    first.resolve(resultFor([{ id: "old" }]));
+    await olderRequest;
+
+    expect(eventBus.emit).not.toHaveBeenCalledWith(
+      EVENTS.PRODUCTS_LOADING,
+      { loading: false },
+    );
+
+    second.resolve(resultFor([{ id: "new" }]));
+    await newerRequest;
+
+    expect(eventBus.emit).toHaveBeenLastCalledWith(
+      EVENTS.PRODUCTS_LOADING,
+      { loading: false },
+    );
+  });
+});

@@ -21,6 +21,8 @@ export class ProductsService {
     this.totalPages = 1;
     this.total = 0;
     this.pageSize = 12;
+    this._requestVersion = 0;
+    this._isReplacing = false;
   }
 
   getDefaultFilters() {
@@ -70,11 +72,20 @@ export class ProductsService {
     return this._replace(1);
   }
 
-  /** Tải lại từ trang 1 (dùng cho load()/updateFilters()/resetFilters()) - thay toàn bộ danh sách. */
+  /** Tải lại từ trang 1; chỉ phản hồi mới nhất được phép cập nhật state. */
   async _replace(page) {
+    const requestVersion = ++this._requestVersion;
+    const params = this._queryParams(page);
+    this._isReplacing = true;
     this.eventBus.emit(EVENTS.PRODUCTS_LOADING, { loading: true });
+
     try {
-      const result = await this.repository.findPage(this._queryParams(page));
+      const result = await this.repository.findPage(params);
+
+      if (requestVersion !== this._requestVersion) {
+        return this.products;
+      }
+
       this.products = result.products;
       this.page = result.page;
       this.totalPages = result.totalPages;
@@ -83,11 +94,14 @@ export class ProductsService {
       this.eventBus.emit(EVENTS.PRODUCTS_LOADED, { count: this.total });
       this.eventBus.emit(EVENTS.PRODUCTS_FILTERED, {
         total: this.total,
-        filters: this.filters,
+        filters: { ...this.filters },
       });
       return this.products;
     } finally {
-      this.eventBus.emit(EVENTS.PRODUCTS_LOADING, { loading: false });
+      if (requestVersion === this._requestVersion) {
+        this._isReplacing = false;
+        this.eventBus.emit(EVENTS.PRODUCTS_LOADING, { loading: false });
+      }
     }
   }
 
@@ -104,14 +118,20 @@ export class ProductsService {
   }
 
   /**
-   * Tải thêm trang kế tiếp và NỐI vào danh sách hiện có.
-   * Trả về chỉ những sản phẩm MỚI (không phải toàn bộ danh sách), để
-   * ProductsController có thể append đúng vào DOM mà không render trùng lặp.
+   * Tải trang kế tiếp và nối vào danh sách hiện có.
+   * Kết quả bị loại bỏ nếu một lần thay thế danh sách bắt đầu trong lúc chờ.
    */
   async loadMore() {
-    if (!this.hasMore) return [];
+    if (this._isReplacing || !this.hasMore) return [];
+
+    const requestVersion = this._requestVersion;
     const nextPage = this.page + 1;
-    const result = await this.repository.findPage(this._queryParams(nextPage));
+    const params = this._queryParams(nextPage);
+    const result = await this.repository.findPage(params);
+
+    if (requestVersion !== this._requestVersion || this._isReplacing) {
+      return [];
+    }
 
     this.products = [...this.products, ...result.products];
     this.page = result.page;
