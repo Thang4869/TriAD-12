@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProductsController } from "../../../../src/modules/products/controllers/ProductsController.js";
+import { DomUtils } from "../../../../src/core/utils/DomUtils.js";
 import { EVENTS } from "../../../../src/shared/constants/Events.js";
 
 vi.mock("../../../../src/core/utils/DomUtils.js", () => ({
@@ -63,6 +64,7 @@ describe("ProductsController", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     delete window.cartController;
     delete window.modalController;
     document.body.innerHTML = "";
@@ -334,12 +336,48 @@ describe("ProductsController", () => {
   });
 
   describe("setupPriceFilter", () => {
-    it("updates display and max price filter", () => {
+    const enablePriceFilterDebounce = () => {
+      vi.useFakeTimers();
+      DomUtils.debounce.mockImplementationOnce((fn, delay) => {
+        let timer;
+        return (...args) => {
+          clearTimeout(timer);
+          timer = setTimeout(() => fn(...args), delay);
+        };
+      });
+    };
+
+    it("debounces rapid changes into one request using the final price", () => {
       const slider = document.createElement("input");
       slider.type = "range";
-      slider.min = "0";
       slider.max = "350000";
       renderer.priceSlider = slider;
+      enablePriceFilterDebounce();
+
+      controller.setupPriceFilter();
+
+      [100000, 150000, 200000].forEach((value) => {
+        slider.value = String(value);
+        slider.dispatchEvent(new Event("input"));
+        vi.advanceTimersByTime(100);
+      });
+
+      expect(service.updateFilters).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(200);
+
+      expect(service.updateFilters).toHaveBeenCalledTimes(1);
+      expect(service.updateFilters).toHaveBeenCalledWith({
+        maxPrice: 200000,
+      });
+    });
+
+    it("updates the displayed price immediately before the API request", () => {
+      const slider = document.createElement("input");
+      slider.type = "range";
+      slider.max = "350000";
+      renderer.priceSlider = slider;
+      enablePriceFilterDebounce();
 
       controller.setupPriceFilter();
 
@@ -347,6 +385,10 @@ describe("ProductsController", () => {
       slider.dispatchEvent(new Event("input"));
 
       expect(renderer.updatePriceDisplay).toHaveBeenCalledWith(200000);
+      expect(service.updateFilters).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(300);
+
       expect(service.updateFilters).toHaveBeenCalledWith({
         maxPrice: 200000,
       });
@@ -363,7 +405,9 @@ describe("ProductsController", () => {
     it("handles price filter failure", async () => {
       const slider = document.createElement("input");
       slider.type = "range";
+      slider.max = "350000";
       renderer.priceSlider = slider;
+      enablePriceFilterDebounce();
 
       const error = new Error("Filter failed");
       service.updateFilters.mockRejectedValue(error);
@@ -376,10 +420,9 @@ describe("ProductsController", () => {
 
       slider.value = "100000";
       slider.dispatchEvent(new Event("input"));
+      await vi.advanceTimersByTimeAsync(300);
 
-      await vi.waitFor(() => {
-        expect(consoleSpy).toHaveBeenCalledWith("Filter failed:", error);
-      });
+      expect(consoleSpy).toHaveBeenCalledWith("Filter failed:", error);
     });
   });
 
