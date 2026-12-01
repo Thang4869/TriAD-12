@@ -97,12 +97,16 @@ export class ProductsController {
   setupPriceFilter() {
     const slider = this.renderer.priceSlider;
     if (!slider) return;
-    slider.addEventListener("input", (e) => {
-      const value = Number(e.target.value);
-      this.renderer.updatePriceDisplay(value);
+    const debouncedFilter = DomUtils.debounce((value) => {
       this.service.updateFilters({ maxPrice: value }).catch((error) => {
         console.error("Filter failed:", error);
       });
+    }, 300);
+
+    slider.addEventListener("input", (e) => {
+      const value = Number(e.target.value);
+      this.renderer.updatePriceDisplay(value);
+      debouncedFilter(value);
     });
   }
 
