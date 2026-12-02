@@ -1,4 +1,4 @@
-import { isIP } from "node:net";
+﻿import { isIP } from "node:net";
 
 // Fixed upstream: neither URL query, Host nor forwarding headers select a target.
 const UPSTREAM = "https://triad-api-staging.onrender.com";
@@ -11,6 +11,10 @@ const METHODS = new Set([
   "DELETE",
   "OPTIONS",
 ]);
+const RETRYABLE_METHODS = new Set(["GET", "HEAD"]);
+const RETRYABLE_STATUSES = new Set([502, 503, 504]);
+const MAX_READ_RETRIES = 1;
+const RETRY_DELAY_MS = 250;
 const REQUEST_HEADERS = [
   "accept",
   "accept-language",
@@ -38,6 +42,9 @@ const OMIT_RESPONSE_HEADERS = new Set([
   "x-triad-edge-key",
   "x-triad-client-ip",
 ]);
+
+const waitBeforeRetry = () =>
+  new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
 
 export function createApiProxy({ secret, fetchImpl = fetch } = {}) {
   return async function proxy(request) {
@@ -73,23 +80,56 @@ export function createApiProxy({ secret, fetchImpl = fetch } = {}) {
     // Avoid compression ambiguity when copying a fetch-decoded response body.
     headers.set("accept-encoding", "identity");
 
+    const retryableMethod = RETRYABLE_METHODS.has(request.method);
+    const timeoutSignal = AbortSignal.timeout(90_000);
+    const signal = AbortSignal.any([request.signal, timeoutSignal]);
+    const init = {
+      method: request.method,
+      headers,
+      body: retryableMethod ? undefined : request.body,
+      duplex: "half",
+      redirect: "manual", // Never forward cookies or edge credentials across redirects.
+      signal,
+    };
+
     try {
-      const upstream = await fetchImpl(
-        new URL(url.pathname + url.search, UPSTREAM),
-        {
-          method: request.method,
-          headers,
-          body: ["GET", "HEAD"].includes(request.method)
-            ? undefined
-            : request.body,
-          duplex: "half",
-          redirect: "manual", // Never forward cookies or edge credentials across redirects.
-          signal: AbortSignal.any([
-            request.signal,
-            AbortSignal.timeout(90_000),
-          ]),
-        },
-      );
+      let upstream;
+      const maxAttempts = retryableMethod ? MAX_READ_RETRIES + 1 : 1;
+      for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+        try {
+          upstream = await fetchImpl(
+            new URL(url.pathname + url.search, UPSTREAM),
+            init,
+          );
+        } catch (error) {
+          // Never retry a caller disconnect or the overall request timeout.
+          if (
+            attempt >= MAX_READ_RETRIES ||
+            !retryableMethod ||
+            signal.aborted
+          ) {
+            throw error;
+          }
+          await waitBeforeRetry();
+          if (signal.aborted) throw error;
+          continue;
+        }
+
+        if (
+          retryableMethod &&
+          attempt < MAX_READ_RETRIES &&
+          RETRYABLE_STATUSES.has(upstream.status) &&
+          !signal.aborted
+        ) {
+          // Discard the transient response before issuing the safe read again.
+          await upstream.body?.cancel().catch(() => undefined);
+          await waitBeforeRetry();
+          if (signal.aborted) break;
+          continue;
+        }
+        break;
+      }
+
       const responseHeaders = new Headers();
       for (const [name, value] of upstream.headers) {
         if (!OMIT_RESPONSE_HEADERS.has(name)) responseHeaders.set(name, value);
