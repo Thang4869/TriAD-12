@@ -50,7 +50,7 @@ export class ProductsController {
     const input = this.renderer.searchInput;
     if (!input) return;
 
-    const debouncedSearch = DomUtils.debounce((value) => {
+    this._debouncedSearch = DomUtils.debounce((value) => {
       this.service.updateFilters({ keyword: value.trim() }).catch((error) => {
         console.error("Search failed:", error);
       });
@@ -58,7 +58,7 @@ export class ProductsController {
 
     input.addEventListener("input", (e) => {
       const keyword = e.target.value.trim();
-      debouncedSearch(keyword);
+      this._debouncedSearch(keyword);
 
       const results = this.service.products
         .filter((p) => p.matchesKeyword(keyword))
@@ -97,7 +97,7 @@ export class ProductsController {
   setupPriceFilter() {
     const slider = this.renderer.priceSlider;
     if (!slider) return;
-    const debouncedFilter = DomUtils.debounce((value) => {
+    this._debouncedPriceFilter = DomUtils.debounce((value) => {
       this.service.updateFilters({ maxPrice: value }).catch((error) => {
         console.error("Filter failed:", error);
       });
@@ -106,7 +106,7 @@ export class ProductsController {
     slider.addEventListener("input", (e) => {
       const value = Number(e.target.value);
       this.renderer.updatePriceDisplay(value);
-      debouncedFilter(value);
+      this._debouncedPriceFilter(value);
     });
   }
 
@@ -184,6 +184,9 @@ export class ProductsController {
   }
 
   async resetFilters() {
+    this._debouncedSearch?.cancel();
+    this._debouncedPriceFilter?.cancel();
+
     if (this.renderer.searchInput) this.renderer.searchInput.value = "";
     if (this.renderer.sortSelect) this.renderer.sortSelect.value = "default";
     if (this.renderer.priceSlider) {

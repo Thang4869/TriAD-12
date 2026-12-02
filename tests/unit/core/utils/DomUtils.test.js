@@ -121,6 +121,18 @@ describe("DomUtils", () => {
       vi.advanceTimersByTime(300);
       expect(fn).toHaveBeenCalledWith("a", 1);
     });
+
+    it("cancels a pending callback", () => {
+      vi.useFakeTimers();
+      const fn = vi.fn();
+      const debounced = DomUtils.debounce(fn, 300);
+
+      debounced("pending");
+      debounced.cancel();
+      vi.advanceTimersByTime(300);
+
+      expect(fn).not.toHaveBeenCalled();
+    });
   });
 
   describe("throttle", () => {
