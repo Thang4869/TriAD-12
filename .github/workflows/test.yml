@@ -83,6 +83,21 @@ jobs:
           else
             echo "HTTPS public-origin and authenticated browser acceptance: enabled; dedicated staging account credentials supplied via GitHub Actions secrets." >> "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Wake Render staging API and wait for readiness
+        run: |
+          health_url="https://triad-api-staging.onrender.com/health/ready"
+          deadline=$((SECONDS + 180))
+          while (( SECONDS < deadline )); do
+            if curl --fail --silent --show-error --connect-timeout 5 --max-time 10 "$health_url" -o "$RUNNER_TEMP/triad-render-health.json"; then
+              echo "Render staging API is ready:"
+              cat "$RUNNER_TEMP/triad-render-health.json"
+              exit 0
+            fi
+            echo "Render staging API is not ready yet; retrying in 5 seconds..."
+            sleep 5
+          done
+          echo "::error::Render staging API did not become ready within 180 seconds."
+          exit 1
       - name: Check actual Vercel and Render HTTPS behavior
         env:
           STAGING_AUTH_EMAIL: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.STAGING_AUTH_EMAIL || '' }}

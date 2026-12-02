@@ -152,3 +152,97 @@ test("streams multipart bytes unchanged and handles upstream failure safely", as
   assert.equal(failed.status, 502);
   assert.doesNotMatch(await failed.text(), new RegExp(secret));
 });
+
+test("retries a transient GET network failure once and returns the successful response", async () => {
+  const { createApiProxy } = await load();
+  let attempts = 0;
+  const response = await createApiProxy({
+    secret,
+    fetchImpl: async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error("temporary connection reset");
+      return Response.json({ success: true });
+    },
+  })(req());
+  assert.equal(attempts, 2);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { success: true });
+});
+
+test("retries transient GET gateway responses once but preserves the final upstream failure", async () => {
+  const { createApiProxy } = await load();
+  let attempts = 0;
+  const recovered = await createApiProxy({
+    secret,
+    fetchImpl: async () => {
+      attempts += 1;
+      return attempts === 1
+        ? new Response("temporarily unavailable", { status: 503 })
+        : new Response("recovered", { status: 200 });
+    },
+  })(req());
+  assert.equal(attempts, 2);
+  assert.equal(recovered.status, 200);
+  assert.equal(await recovered.text(), "recovered");
+
+  attempts = 0;
+  const exhausted = await createApiProxy({
+    secret,
+    fetchImpl: async () => {
+      attempts += 1;
+      return new Response("still unavailable", { status: 503 });
+    },
+  })(req());
+  assert.equal(attempts, 2);
+  assert.equal(exhausted.status, 503);
+  assert.equal(await exhausted.text(), "still unavailable");
+});
+
+test("does not retry POST requests after an upstream network failure", async () => {
+  const { createApiProxy } = await load();
+  let attempts = 0;
+  const response = await createApiProxy({
+    secret,
+    fetchImpl: async () => {
+      attempts += 1;
+      throw new Error("temporary connection reset");
+    },
+  })(
+    req("/api/orders", {
+      method: "POST",
+      body: JSON.stringify({ productId: "fixture" }),
+      headers: { "content-type": "application/json" },
+    }),
+  );
+  assert.equal(attempts, 1);
+  assert.equal(response.status, 502);
+});
+
+test("retries HEAD reads but never retries an aborted request", async () => {
+  const { createApiProxy } = await load();
+  let headAttempts = 0;
+  const headResponse = await createApiProxy({
+    secret,
+    fetchImpl: async (_url, init) => {
+      headAttempts += 1;
+      assert.equal(init.method, "HEAD");
+      if (headAttempts === 1) throw new Error("temporary connection reset");
+      return new Response(null, { status: 200 });
+    },
+  })(req("/api/products", { method: "HEAD" }));
+  assert.equal(headAttempts, 2);
+  assert.equal(headResponse.status, 200);
+
+  const controller = new AbortController();
+  controller.abort();
+  let abortedAttempts = 0;
+  const abortedResponse = await createApiProxy({
+    secret,
+    fetchImpl: async () => {
+      abortedAttempts += 1;
+      throw new Error("request aborted");
+    },
+  })(req("/api/products", { signal: controller.signal }));
+  assert.equal(abortedAttempts, 1);
+  assert.equal(abortedResponse.status, 502);
+});
