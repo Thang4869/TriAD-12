@@ -23,10 +23,20 @@ export const DomUtils = {
 
   debounce(fn, delay = 300) {
     let timer;
-    return (...args) => {
+    const debounced = (...args) => {
       clearTimeout(timer);
-      timer = setTimeout(() => fn(...args), delay);
+      timer = setTimeout(() => {
+        timer = undefined;
+        fn(...args);
+      }, delay);
     };
+
+    debounced.cancel = () => {
+      clearTimeout(timer);
+      timer = undefined;
+    };
+
+    return debounced;
   },
 
   throttle(fn, limit = 300) {

@@ -5,7 +5,7 @@ import { EVENTS } from "../../../../src/shared/constants/Events.js";
 
 vi.mock("../../../../src/core/utils/DomUtils.js", () => ({
   DomUtils: {
-    debounce: vi.fn((fn) => fn),
+    debounce: vi.fn((fn) => Object.assign(fn, { cancel: vi.fn() })),
   },
 }));
 
@@ -189,6 +189,30 @@ describe("ProductsController", () => {
       );
     });
 
+    it("cancels a pending search when filters are reset", async () => {
+      vi.useFakeTimers();
+      DomUtils.debounce.mockImplementationOnce((fn, delay) => {
+        let timer;
+        const debounced = (...args) => {
+          timer = setTimeout(() => fn(...args), delay);
+        };
+        debounced.cancel = () => clearTimeout(timer);
+        return debounced;
+      });
+
+      const input = document.createElement("input");
+      renderer.searchInput = input;
+      controller.setupSearch();
+      input.value = "old keyword";
+      input.dispatchEvent(new Event("input"));
+
+      await controller.resetFilters();
+      vi.advanceTimersByTime(300);
+
+      expect(service.updateFilters).not.toHaveBeenCalled();
+      expect(service.resetFilters).toHaveBeenCalledTimes(1);
+    });
+
     it("returns when search input is missing", () => {
       renderer.searchInput = null;
 
@@ -340,10 +364,15 @@ describe("ProductsController", () => {
       vi.useFakeTimers();
       DomUtils.debounce.mockImplementationOnce((fn, delay) => {
         let timer;
-        return (...args) => {
+        const debounced = (...args) => {
           clearTimeout(timer);
           timer = setTimeout(() => fn(...args), delay);
         };
+        debounced.cancel = () => {
+          clearTimeout(timer);
+          timer = undefined;
+        };
+        return debounced;
       });
     };
 
@@ -392,6 +421,23 @@ describe("ProductsController", () => {
       expect(service.updateFilters).toHaveBeenCalledWith({
         maxPrice: 200000,
       });
+    });
+
+    it("cancels a pending price filter when filters are reset", async () => {
+      const slider = document.createElement("input");
+      slider.type = "range";
+      renderer.priceSlider = slider;
+      enablePriceFilterDebounce();
+
+      controller.setupPriceFilter();
+      slider.value = "2000000";
+      slider.dispatchEvent(new Event("input"));
+
+      await controller.resetFilters();
+      vi.advanceTimersByTime(300);
+
+      expect(service.updateFilters).not.toHaveBeenCalled();
+      expect(service.resetFilters).toHaveBeenCalledTimes(1);
     });
 
     it("returns when price slider is missing", () => {
@@ -765,8 +811,15 @@ describe("ProductsController", () => {
       suggestions.innerHTML = "old";
       document.body.appendChild(suggestions);
 
+      const cancelSearch = vi.fn();
+      const cancelPrice = vi.fn();
+      controller._debouncedSearch = Object.assign(vi.fn(), { cancel: cancelSearch });
+      controller._debouncedPriceFilter = Object.assign(vi.fn(), { cancel: cancelPrice });
+
       await controller.resetFilters();
 
+      expect(cancelSearch).toHaveBeenCalledTimes(1);
+      expect(cancelPrice).toHaveBeenCalledTimes(1);
       expect(searchInput.value).toBe("");
       expect(sortSelect.value).toBe("default");
       expect(priceSlider.value).toBe("10000000");
