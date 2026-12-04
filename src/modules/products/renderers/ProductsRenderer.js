@@ -100,9 +100,10 @@ export class ProductsRenderer extends BaseRenderer {
             <span class="text-2xl font-bold">${formatPrice(product.price)}</span>
             <button data-action="add-to-cart" 
                     data-id="${escapeHTML(product.id)}"
+                    aria-label="Add ${escapeHTML(product.name)} to cart"
                     class="add-to-cart-btn bg-black text-white px-5 py-3 rounded-full hover:bg-gray-800 transition-all"
                     ${product.inStock ? "" : "disabled"}>
-              <i class="ph ph-shopping-cart"></i>
+              <i class="ph ph-shopping-cart" aria-hidden="true"></i>
             </button>
           </div>
         </div>
