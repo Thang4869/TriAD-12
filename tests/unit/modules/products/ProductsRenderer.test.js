@@ -316,7 +316,12 @@ describe("ProductsRenderer", () => {
       expect(image.getAttribute("height")).toBe("288");
       expect(image.getAttribute("decoding")).toBe("async");
       expect(image.getAttribute("loading")).toBe("lazy");
-      expect(card.querySelector('[data-action="add-to-cart"]')).toBeTruthy();
+      const addToCartButton = card.querySelector('[data-action="add-to-cart"]');
+      expect(addToCartButton).toBeTruthy();
+      expect(addToCartButton.getAttribute("aria-label")).toBe("Add Container 1000ml to cart");
+      expect(addToCartButton.dataset.id).toBe(String(product.id));
+      expect(addToCartButton.hasAttribute("disabled")).toBe(true);
+      expect(addToCartButton.querySelector("i").getAttribute("aria-hidden")).toBe("true");
       expect(card.querySelector('[data-action="open-modal"]')).toBeTruthy();
     });
 
