@@ -41,10 +41,23 @@ jobs:
           CRUX_API_KEY: ${{ secrets.CRUX_API_KEY }}
           CRUX_URL: https://thang4869.github.io/TriAD-12/
         run: node scripts/performance/check-crux.mjs
-      - name: Upload field metrics report
+      - name: Upload page-level field metrics
         if: always() && steps.config.outputs.configured == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: crux-field-vitals
+          name: crux-page-vitals
+          path: artifacts/performance/crux-field-vitals.json
+          retention-days: 30
+      - name: Query CrUX origin-level data
+        if: steps.config.outputs.configured == 'true'
+        env:
+          CRUX_API_KEY: ${{ secrets.CRUX_API_KEY }}
+          CRUX_URL: https://thang4869.github.io
+        run: node scripts/performance/check-crux.mjs
+      - name: Upload origin-level field metrics
+        if: always() && steps.config.outputs.configured == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: crux-origin-vitals
           path: artifacts/performance/crux-field-vitals.json
           retention-days: 30
