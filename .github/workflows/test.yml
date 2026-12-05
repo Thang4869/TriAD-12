@@ -29,6 +29,9 @@ jobs:
       - name: Verify deployment configuration safeguards
         run: node --test tests/scripts/deployment-env.test.cjs tests/scripts/api-proxy.test.cjs
 
+      - name: Verify CrUX metric handling
+        run: node --test tests/scripts/performance-crux.test.mjs
+
       - name: Build production assets
         run: npm run build
 

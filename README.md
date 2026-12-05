@@ -148,6 +148,7 @@ The checked-in proxy uses a fixed Render staging upstream. Review the deployment
 | npm run test:e2e:fullstack | Run frontend/backend auth and checkout tests against disposable fixtures |
 | npm run test:e2e:staging | Run browser checks against the configured staging environment |
 | npm run performance:audit -- --url <URL> | Run mobile and desktop Lighthouse lab profiles |
+| npm run performance:crux | Query field Core Web Vitals from CrUX (requires CRUX_API_KEY) |
 | npm run format | Format repository files with Prettier |
 
 **Test safety:** the fullstack suite requires a dedicated disposable PostgreSQL/Redis backend and guarded test configuration. Do not point it at a personal, shared or production database. The staging suite sends requests to the real staging deployment; run it deliberately and only when staging verification is intended.

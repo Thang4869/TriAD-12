@@ -1,0 +1,46 @@
+name: CrUX Field Web Vitals
+
+on:
+  schedule:
+    - cron: "23 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  field-vitals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check CrUX API configuration
+        id: config
+        env:
+          CRUX_API_KEY: ${{ secrets.CRUX_API_KEY }}
+        run: |
+          if [[ -z "$CRUX_API_KEY" ]]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::CRUX_API_KEY is not configured. Add it in repository Settings > Secrets and variables > Actions."
+            echo "CrUX monitoring skipped: configure the CRUX_API_KEY repository secret to enable field data." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Query Chrome UX Report
+        if: steps.config.outputs.configured == 'true'
+        env:
+          CRUX_API_KEY: ${{ secrets.CRUX_API_KEY }}
+          CRUX_URL: https://thang4869.github.io/TriAD-12/
+        run: node scripts/performance/check-crux.mjs
+      - name: Upload field metrics report
+        if: always() && steps.config.outputs.configured == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: crux-field-vitals
+          path: artifacts/performance/crux-field-vitals.json
+          retention-days: 30
