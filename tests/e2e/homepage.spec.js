@@ -48,7 +48,9 @@ test("homepage should display hero, about, features", async ({ page }) => {
   await expect(featureItems).toHaveCount(4);
 });
 
-test("product card purchase action is visible on keyboard focus", async ({ page }) => {
+test("product card purchase action is visible on keyboard focus", async ({
+  page,
+}) => {
   await mockProductsApi(page);
   await page.goto("/pages/products.html");
 
@@ -60,7 +62,35 @@ test("product card purchase action is visible on keyboard focus", async ({ page 
 
   await expect(addToCartButton).toBeVisible();
   await expect(addToCartButton).toHaveCSS("opacity", "1");
-  await expect(addToCartButton).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
+  await expect(addToCartButton).toHaveCSS(
+    "transform",
+    "matrix(1, 0, 0, 1, 0, 0)",
+  );
+});
+
+test("product detail modal supports quantity changes and keyboard dismissal", async ({
+  page,
+}) => {
+  await mockProductsApi(page);
+  await page.goto("/pages/products.html");
+
+  const productCard = page.locator(".product-card").first();
+  await expect(productCard).toBeVisible();
+  await productCard.locator('[data-action="open-modal"]').click();
+
+  const modal = page.locator("#product-modal-overlay");
+  await expect(modal).toBeVisible();
+  await expect(page.locator("#modal-title")).toHaveText("TriAD E2E Product");
+  await expect(page.locator("#modal-quantity")).toHaveText("1");
+
+  await page.locator("#qty-minus").click();
+  await expect(page.locator("#modal-quantity")).toHaveText("1");
+  await page.locator("#qty-plus").click();
+  await page.locator("#qty-plus").click();
+  await expect(page.locator("#modal-quantity")).toHaveText("3");
+
+  await page.keyboard.press("Escape");
+  await expect(modal).toBeHidden();
 });
 
 test("product image hover feedback stays subtle", async ({ page }) => {

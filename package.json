@@ -16,7 +16,9 @@
     "test:e2e:fullstack": "node scripts/reset-fullstack-auth-limit.cjs && playwright test --config=playwright.fullstack.config.ts",
     "test:e2e:staging": "playwright test --config=playwright.staging.config.ts",
     "performance:audit": "node scripts/performance/lighthouse-audit.mjs",
-    "performance:crux": "node scripts/performance/check-crux.mjs"
+    "performance:budget": "node scripts/performance/check-bundle-budget.mjs",
+    "performance:crux": "node scripts/performance/check-crux.mjs",
+    "performance:synthetic": "node scripts/performance/run-synthetic-traffic.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",

@@ -34,12 +34,15 @@ function emitPagePartials() {
       const optimizedImages = [
         "11.webp",
         "11-480.webp",
+        "11-680.webp",
         "11-768.webp",
         "12.webp",
         "12-384.webp",
+        "12-640.webp",
         "12-768.webp",
         "13.webp",
         "13-384.webp",
+        "13-448.webp",
         "13-768.webp",
       ];
 

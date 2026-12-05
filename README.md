@@ -148,6 +148,7 @@ The checked-in proxy uses a fixed Render staging upstream. Review the deployment
 | npm run test:e2e:fullstack | Run frontend/backend auth and checkout tests against disposable fixtures |
 | npm run test:e2e:staging | Run browser checks against the configured staging environment |
 | npm run performance:audit -- --url <URL> | Run mobile and desktop Lighthouse lab profiles |
+| npm run performance:budget | Enforce production JavaScript/CSS gzip budgets |
 | npm run performance:crux | Query field Core Web Vitals from CrUX (requires CRUX_API_KEY) |
 | npm run format | Format repository files with Prettier |
 

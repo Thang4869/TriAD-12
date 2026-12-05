@@ -74,6 +74,11 @@ body {padding-top:80px}
   min-height: inherit;
 }
 
+/* Keep the footer below the initial viewport while product content loads asynchronously. */
+#products-container {
+  min-height: 100vh;
+}
+
 @media (min-width: 768px) {
   #footer-container {
     min-height: 21rem;
