@@ -58,6 +58,7 @@ export class ProductsController {
 
     input.addEventListener("input", (e) => {
       const keyword = e.target.value.trim();
+      input.removeAttribute("aria-activedescendant");
       this._debouncedSearch(keyword);
 
       const results = this.service.products
@@ -76,11 +77,75 @@ export class ProductsController {
         const product = this.service.getProductById(id);
         if (product) {
           this.service.updateFilters({ keyword: product.name }).catch(() => {});
-          if (this.renderer.searchInput)
+          if (this.renderer.searchInput) {
             this.renderer.searchInput.value = product.name;
+            this.renderer.searchInput.setAttribute("aria-expanded", "false");
+            this.renderer.searchInput.removeAttribute("aria-activedescendant");
+          }
           document.getElementById("search-suggestion")?.classList.add("hidden");
         }
       });
+    });
+
+    input.addEventListener("keydown", (event) => {
+      const container = document.getElementById("search-suggestion");
+      const options = Array.from(
+        container?.querySelectorAll('[role="option"]') ?? [],
+      );
+
+      if (event.key === "Escape") {
+        if (!container || container.classList.contains("hidden")) return;
+        event.preventDefault();
+        container.classList.add("hidden");
+        input.setAttribute("aria-expanded", "false");
+        input.removeAttribute("aria-activedescendant");
+        options.forEach((option) =>
+          option.setAttribute("aria-selected", "false"),
+        );
+        return;
+      }
+
+      if (
+        options.length === 0 ||
+        !container ||
+        container.classList.contains("hidden")
+      ) {
+        return;
+      }
+
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const currentIndex = options.findIndex(
+          (option) => option.getAttribute("aria-selected") === "true",
+        );
+        const direction = event.key === "ArrowDown" ? 1 : -1;
+        const nextIndex =
+          currentIndex === -1
+            ? direction === 1
+              ? 0
+              : options.length - 1
+            : (currentIndex + direction + options.length) % options.length;
+
+        options.forEach((option, index) => {
+          const isActive = index === nextIndex;
+          option.setAttribute("aria-selected", String(isActive));
+          if (isActive) {
+            input.setAttribute("aria-activedescendant", option.id);
+            option.scrollIntoView?.({ block: "nearest" });
+          }
+        });
+        return;
+      }
+
+      if (event.key === "Enter") {
+        const activeOption = options.find(
+          (option) => option.getAttribute("aria-selected") === "true",
+        );
+        if (activeOption) {
+          event.preventDefault();
+          activeOption.click();
+        }
+      }
     });
   }
 

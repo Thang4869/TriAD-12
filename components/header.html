@@ -79,10 +79,19 @@
             id="search-input"
             type="text"
             placeholder="Search..."
+            aria-label="Search products"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-controls="search-suggestion"
+            autocomplete="off"
             class="border rounded-full px-3 py-1.5 w-32 xl:w-56 text-sm focus:outline-none focus:border-brand-accent transition-all duration-300"
           />
           <div
             id="search-suggestion"
+            role="listbox"
+            aria-label="Product suggestions"
             class="absolute left-0 top-full mt-2 bg-white rounded-xl shadow-lg w-full hidden max-h-60 overflow-y-auto z-50"
           ></div>
         </div>

@@ -518,10 +518,15 @@ describe("ProductsRenderer", () => {
       renderer.renderSuggestions("glass", mockProducts, onSuggestionClick);
 
       expect(container.classList.contains("hidden")).toBe(false);
+      expect(container.getAttribute("role")).toBe("listbox");
+      expect(renderer.searchInput.getAttribute("aria-expanded")).toBe("true");
       expect(container.children.length).toBe(2);
 
       const firstSuggestion = container.querySelector('[data-id="1"]');
 
+      expect(firstSuggestion.getAttribute("role")).toBe("option");
+      expect(firstSuggestion.getAttribute("aria-selected")).toBe("false");
+      expect(firstSuggestion.id).toBe("search-suggestion-0");
       expect(firstSuggestion.textContent).toContain("Container 1000ml");
 
       firstSuggestion.click();
@@ -536,6 +541,7 @@ describe("ProductsRenderer", () => {
 
       expect(container.classList.contains("hidden")).toBe(true);
       expect(container.innerHTML).toBe("");
+      expect(renderer.searchInput.getAttribute("aria-expanded")).toBe("false");
     });
 
     it("should hide suggestions when products empty", () => {

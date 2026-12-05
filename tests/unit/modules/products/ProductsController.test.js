@@ -307,6 +307,95 @@ describe("ProductsController", () => {
         expect(consoleSpy).toHaveBeenCalledWith("Search failed:", error);
       });
     });
+
+    it("moves the active suggestion with ArrowDown and ArrowUp, including wraparound", () => {
+      const input = document.createElement("input");
+      const container = document.createElement("div");
+      container.id = "search-suggestion";
+      container.innerHTML = `
+        <div id="option-1" role="option" aria-selected="false"></div>
+        <div id="option-2" role="option" aria-selected="false"></div>
+        <div id="option-3" role="option" aria-selected="false"></div>
+      `;
+      document.body.appendChild(container);
+      renderer.searchInput = input;
+      controller.setupSearch();
+
+      input.value = "Product";
+      input.dispatchEvent(new Event("input"));
+      const keydown = (key) =>
+        input.dispatchEvent(
+          new KeyboardEvent("keydown", { key, bubbles: true }),
+        );
+
+      keydown("ArrowDown");
+      expect(input.getAttribute("aria-activedescendant")).toBe("option-1");
+
+      keydown("ArrowDown");
+      expect(input.getAttribute("aria-activedescendant")).toBe("option-2");
+
+      keydown("ArrowUp");
+      expect(input.getAttribute("aria-activedescendant")).toBe("option-1");
+
+      keydown("ArrowUp");
+      expect(input.getAttribute("aria-activedescendant")).toBe("option-3");
+      expect(
+        container
+          .querySelector('[id="option-3"]')
+          .getAttribute("aria-selected"),
+      ).toBe("true");
+    });
+
+    it("closes suggestions and clears the active option on Escape", () => {
+      const input = document.createElement("input");
+      const container = document.createElement("div");
+      container.id = "search-suggestion";
+      container.innerHTML =
+        '<div id="option-1" role="option" aria-selected="true"></div>';
+      document.body.appendChild(container);
+      renderer.searchInput = input;
+      controller.setupSearch();
+
+      input.value = "Product";
+      input.dispatchEvent(new Event("input"));
+      input.setAttribute("aria-activedescendant", "option-1");
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+
+      expect(container.classList.contains("hidden")).toBe(true);
+      expect(input.getAttribute("aria-expanded")).toBe("false");
+      expect(input.hasAttribute("aria-activedescendant")).toBe(false);
+      expect(container.firstElementChild.getAttribute("aria-selected")).toBe(
+        "false",
+      );
+    });
+
+    it("selects the active suggestion when Enter is pressed", () => {
+      const input = document.createElement("input");
+      const container = document.createElement("div");
+      container.id = "search-suggestion";
+      document.body.appendChild(container);
+      renderer.searchInput = input;
+      controller.setupSearch();
+
+      input.value = "Product";
+      input.dispatchEvent(new Event("input"));
+      const selectSuggestion = renderer.renderSuggestions.mock.calls.at(-1)[2];
+      const option = document.createElement("div");
+      option.id = "search-suggestion-0";
+      option.dataset.id = "product-1";
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", "false");
+      option.addEventListener("click", () => selectSuggestion("product-1"));
+      container.appendChild(option);
+      container.classList.remove("hidden");
+
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+
+      expect(service.getProductById).toHaveBeenCalledWith("product-1");
+      expect(input.value).toBe("Product A");
+      expect(container.classList.contains("hidden")).toBe(true);
+    });
   });
 
   describe("setupSort", () => {

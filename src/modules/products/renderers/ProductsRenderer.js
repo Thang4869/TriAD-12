@@ -183,13 +183,23 @@ export class ProductsRenderer extends BaseRenderer {
     if (!keyword || keyword.length < 1 || products.length === 0) {
       container.classList.add("hidden");
       container.innerHTML = "";
+      this.searchInput?.setAttribute("aria-expanded", "false");
+      this.searchInput?.removeAttribute("aria-activedescendant");
       return;
     }
 
+    container.setAttribute("role", "listbox");
     container.innerHTML = products
       .map(
-        (p) => `
-      <div class="px-4 py-3 hover:bg-gray-100 cursor-pointer flex items-center gap-3" data-id="${escapeHTML(p.id)}">
+        (p, index) => `
+      <div
+        id="search-suggestion-${index}"
+        role="option"
+        aria-selected="false"
+        tabindex="-1"
+        class="px-4 py-3 hover:bg-gray-100 cursor-pointer flex items-center gap-3"
+        data-id="${escapeHTML(p.id)}"
+      >
         <img src="${escapeHTML(p.image)}" alt="" width="40" height="40" decoding="async" class="w-10 h-10 object-contain rounded">
         <div>
           <div class="font-medium text-sm">${escapeHTML(p.name)}</div>
@@ -199,6 +209,9 @@ export class ProductsRenderer extends BaseRenderer {
     `,
       )
       .join("");
+
+    this.searchInput?.setAttribute("aria-expanded", "true");
+    this.searchInput?.removeAttribute("aria-activedescendant");
 
     container.querySelectorAll("[data-id]").forEach((el) => {
       el.addEventListener("click", () => {
