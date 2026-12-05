@@ -116,7 +116,7 @@ Run locally with `npm run build` followed by `npm run performance:budget`. The l
 The root package declares **zero runtime dependencies** and 14 development dependencies; `npm ls --omit=dev --depth=0` returns an empty production dependency tree. A package-lock inspection found 19 package names with more than one locked version among 388 package names, but **none has a production dependency path**. The duplicates are confined to build, lint and test tooling (for example, `magic-string`, `debug` and `lightningcss`). No duplicate runtime dependency was identified, so no dependency upgrade or deduplication was justified by this audit. Avoid running `npm dedupe` blindly because separate toolchains may require different versions.
 ### JavaScript loading and code splitting
 
-The latest Vite production build transformed 102 modules and emitted separate chunks for `AdminController`, `AdminProductController`, `AdminManagementController`, `AuthService`, `ScrollRevealService`, `HeaderService` and `verifyEmail`. The three admin controller chunks are approximately 2.18–2.96 KiB gzip each; the shared `AuthService` chunk is 3.03 KiB gzip. The main application chunk is 27.19 KiB gzip. The latest build emitted no `INEFFECTIVE_DYNAMIC_IMPORT` warning. The existing multi-page entry configuration and route-conditional dynamic imports already defer the admin-only modules; no additional splitting change was justified by the measurements.
+The latest Vite production build transformed 102 modules and emitted separate chunks for `AdminController`, `AdminProductController`, `AdminManagementController`, `AuthService`, `ScrollRevealService`, `HeaderService` and `verifyEmail`. The three admin controller chunks are approximately 2.18ï¿½2.96 KiB gzip each; the shared `AuthService` chunk is 3.03 KiB gzip. The main application chunk is 27.19 KiB gzip. The latest build emitted no `INEFFECTIVE_DYNAMIC_IMPORT` warning. The existing multi-page entry configuration and route-conditional dynamic imports already defer the admin-only modules; no additional splitting change was justified by the measurements.
 
 ## Browser journey coverage
 
@@ -289,25 +289,25 @@ Artifacts are retained locally and ignored by Git:
 The live Vercel staging API is now reachable and reports `total = 3`. Therefore, 500 products is a bounded synthetic stress fixture, **not proof that the complete live catalog was measured**. Repeat the stress test with the actual catalog total if it grows materially. Issue #92 remains open until the prepared performance changes are reviewed and merged, CI is green on the merged commit, and field-data limitations are accepted and documented.
 
 
-### Live staging catalog and cache re-check — 6 December 2026
+### Live staging catalog and cache re-check ï¿½ 6 December 2026
 
 The deployed staging API `https://triad-staging-three.vercel.app/api/products?page=1&limit=50` returned HTTP 200 with `data.total = 3`. These are staging fixtures, not a commercial production catalog. The frontend also contains a static fallback list of five products; these data sources must not be conflated. The 500-product benchmark below is a synthetic stress fixture, not the live catalog.
 
-### Deployed Vercel cache policy — verified 6 December 2026
+### Deployed Vercel cache policy ï¿½ verified 6 December 2026
 
 The cache configuration from commit `7c30846ab960fc356a4517d197818c6419acfb11` is deployed to the stable staging hostname `https://triad-staging-three.vercel.app/`. Direct HTTP checks returned HTTP 200 and the expected headers:
 
 | Resource | Cache-Control | Result |
 | --- | --- | --- |
-| HTML `/` | `public, max-age=0, must-revalidate` | PASS — HTML revalidates |
+| HTML `/` | `public, max-age=0, must-revalidate` | PASS ï¿½ HTML revalidates |
 | Fingerprinted JS `/assets/src-C-FmJW_1.js` | `public, max-age=31536000, immutable` | PASS |
 | Fingerprinted CSS `/assets/src-UpQIJJRy.css` | `public, max-age=31536000, immutable` | PASS |
 | Stable image `/images/11.webp` | `public, max-age=86400, stale-while-revalidate=604800` | PASS |
-| API `/api/products?page=1&limit=50` | `no-store` | PASS — dynamic response is not cached |
+| API `/api/products?page=1&limit=50` | `no-store` | PASS ï¿½ dynamic response is not cached |
 
 The deployed image response was `image/webp`; the API returned the three staging fixture products and `total = 3`. This verifies the live staging response policy, not GitHub Pages headers. The cache change is on feature-branch commit `7c30846`; it has not been merged into GitHub `main`.
 
-### Latest 500-product synthetic journey — 6 December 2026
+### Latest 500-product synthetic journey ï¿½ 6 December 2026
 
 The latest local run used two independent Chromium sessions (desktop and mobile), one iteration each and four total page views. Both sessions rendered all 500 synthetic products over 42 pages and completed the entire storefront journey using intercepted local API fixtures:
 
@@ -330,8 +330,18 @@ The report includes each action's elapsed time and each API call's method, path,
 
 The Event Timing estimate groups browser event entries by `interactionId` and uses the nearest-rank p98 of grouped durations. With this small number of interactions, p98 is effectively the slowest observed interaction. It is a useful lab signal only and is **not field INP**. The run is a single synthetic observation, not a release baseline, RUM or CrUX evidence.
 
-### Final disposition — Issue #92 remains open
+### Latest CI failure analysis and local re-verification â€” 6 December 2026
 
-The local audit now covers the product listing, product modal, synthetic authentication, cart drawer and mocked COD checkout, including a lab-only Event Timing interaction estimate. The deployed Vercel cache policy is verified. However, the new bundle-budget enforcement, synthetic runner/workflow and latest audit changes are still local/uncommitted; GitHub `main` does not yet contain them and there is no open PR from `fix-05122026-keyboard-search-a11y`. The CrUX monitor has no eligible PHONE or DESKTOP record, so field INP/CWV cannot be marked as passed. The live staging catalog contains three fixtures; the 500-item test remains synthetic. The synthetic checkout does not measure backend service or database load.
+The first PR #127 Actions run passed Test & Coverage but failed the synthetic browser workflow. Local reproduction identified two harness defects: the mock did not handle `GET /api/auth/csrf`, and the second journey iteration attempted to log in again even though the browser context retained the authenticated session. The mobile account control also closes its menu through the outside-click handler, so the repeat-session assertion now checks the authenticated header identity instead of requiring the menu to remain open.
 
-Do not close Issue #92 yet. The remaining release step is to isolate the Issue #92 files from unrelated working-tree changes, commit and push them, open a PR, and verify the resulting GitHub CI and staging deployment. Keep the field-data and backend-load limitations explicit in the issue until genuine data becomes available or the maintainers accept those limitations.
+The synthetic fixture now returns a per-user CSRF token, repeated iterations verify the existing synthetic session, and the workflow explicitly trusts its checked-out workspace for Git metadata. The same five-session/two-iteration/100-product local run then completed **70/70 journey actions**, with zero skipped or failed actions, zero unhandled API fixtures, zero page errors, zero HTTP 5xx responses and zero failed requests.
+
+A high CLS outlier in the first corrected run (0.182, mobile homepage) exposed a separate layout issue: the eager hero image had no intrinsic dimensions, so the text column moved vertically when the image dimensions became known. Adding its verified 1535 Ã— 1024 intrinsic dimensions to `pages/hero-content.html` reserves the image aspect ratio before load. The follow-up run reduced maximum observed CLS to 0.0324. Across 20 page views, CLS median was 0.0035 / p75 0.0076; LCP median was 340 ms / p75 436 ms; synthetic INP estimate median was 152 ms / p75 224 ms (10 product-page samples). These remain single-run local synthetic observations, not field CWV or a release baseline.
+
+Latest local artifact: `artifacts/performance/synthetic-traffic/synthetic-2026-12-05T23-12-19-009Z.json`. It records HEAD `b5f9563dfbbc72b03078b41bbeb6d26632169fa5` and a dirty working tree; results include the local, uncommitted changes described above.
+
+### Final disposition â€” Issue #92 remains open
+
+The Issue #92 work is in PR [#127](https://github.com/Thang4869/TriAD-12/pull/127). The original PR run passed Test & Coverage but failed Synthetic Performance Benchmark; the failure has been reproduced and corrected locally. The follow-up local benchmark passes 70/70 actions with no unhandled API fixtures. The fix has not yet been pushed to PR #127, so GitHub CI must be rerun before merge. The deployed Vercel cache policy is verified.
+
+Do not close Issue #92 yet. CrUX has no eligible PHONE or DESKTOP record, so field INP/CWV must remain **not measured**. The live staging API contains three fixtures; the 500-item test remains a synthetic stress fixture. The mocked checkout does not measure real backend service latency, persistence, payment or database load. Push the corrected changes, rerun all PR checks, verify the staging deployment, and keep these limitations explicit until maintainers accept them.

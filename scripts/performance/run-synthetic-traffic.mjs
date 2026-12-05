@@ -212,6 +212,10 @@ export function summarize(results) {
   );
 }
 
+export function createSyntheticCsrfToken(userId) {
+  return `csrf-synthetic-${userId}`;
+}
+
 export function createSyntheticProducts(catalogSize) {
   return Array.from({ length: catalogSize }, (_, index) => {
     const id = index + 1;
@@ -244,7 +248,10 @@ async function installApiFixtures(context, catalogSize, apiCalls, userId) {
     let fixture = "fallback";
     let payload = { data: {} };
 
-    if (requestUrl.pathname.endsWith("/products") && method === "GET") {
+    if (requestUrl.pathname.endsWith("/auth/csrf") && method === "GET") {
+      fixture = "synthetic-csrf";
+      payload = { data: { csrfToken: createSyntheticCsrfToken(userId) } };
+    } else if (requestUrl.pathname.endsWith("/products") && method === "GET") {
       fixture = "products";
       const page = Math.max(
         1,
@@ -685,17 +692,35 @@ async function runUser(browser, baseUrl, userId, options) {
               userId % 2 === 0 ? "#mobile-account-btn" : "#account-btn",
             );
             await accountButton.click();
-            await page.locator("#auth-modal").waitFor({
-              state: "visible",
-              timeout: 5000,
-            });
-            await page.fill("#auth-email", `synthetic-${userId}@example.test`);
-            await page.fill("#auth-password", "SyntheticOnly-NotARealAccount");
-            await page.locator("#auth-form button[type=submit]").click();
-            await page.locator("#auth-modal").waitFor({
-              state: "hidden",
-              timeout: 5000,
-            });
+            const authModal = page.locator("#auth-modal");
+            if (await authModal.isVisible().catch(() => false)) {
+              await page.fill(
+                "#auth-email",
+                `synthetic-${userId}@example.test`,
+              );
+              await page.fill(
+                "#auth-password",
+                "SyntheticOnly-NotARealAccount",
+              );
+              await page.locator("#auth-form button[type=submit]").click();
+              await authModal.waitFor({
+                state: "hidden",
+                timeout: 5000,
+              });
+              return;
+            }
+
+            // Later iterations reuse the authenticated session in this browser
+            // context. The mobile account control bubbles to the desktop button,
+            // so the outside-click handler may close its menu immediately.
+            await page.waitForFunction(
+              () =>
+                document
+                  .querySelector("#account-btn-label")
+                  ?.textContent.includes("Synthetic"),
+              null,
+              { timeout: 5000 },
+            );
           },
         ],
         [

@@ -4,6 +4,7 @@ import {
   assertLoopbackUrl,
   calculateClsSessionWindow,
   calculateSyntheticInp,
+  createSyntheticCsrfToken,
   createSyntheticProducts,
   parseArgs,
   percentile,
@@ -71,6 +72,12 @@ test("parses bounded synthetic traffic configuration", () => {
     () => parseArgs(["--url", "http://localhost", "--catalog-size", "501"]),
     /from 1 to 500/,
   );
+});
+
+test("creates an isolated CSRF fixture token for each synthetic user", () => {
+  assert.equal(createSyntheticCsrfToken(1), "csrf-synthetic-1");
+  assert.equal(createSyntheticCsrfToken(5), "csrf-synthetic-5");
+  assert.notEqual(createSyntheticCsrfToken(1), createSyntheticCsrfToken(2));
 });
 
 test("creates a deterministic paginated catalog fixture with unique products", () => {
