@@ -1,6 +1,10 @@
 name: CrUX Field Web Vitals
 
 on:
+  push:
+    paths:
+      - ".github/workflows/crux-monitor.yml"
+      - "scripts/performance/check-crux.mjs"
   schedule:
     - cron: "23 8 * * 1"
   workflow_dispatch:
