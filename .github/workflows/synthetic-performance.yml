@@ -1,0 +1,92 @@
+name: Synthetic Performance Benchmark
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "pages/**"
+      - "images/**"
+      - "scripts/performance/**"
+      - "tests/scripts/performance/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/synthetic-performance.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "pages/**"
+      - "images/**"
+      - "scripts/performance/**"
+      - "tests/scripts/performance/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/synthetic-performance.yml"
+  workflow_dispatch:
+    inputs:
+      users:
+        description: "Concurrent synthetic browser sessions (1-10)"
+        required: false
+        default: "5"
+      iterations:
+        description: "Journey iterations per session (1-5)"
+        required: false
+        default: "2"
+      catalog_size:
+        description: "Synthetic catalog size (1-500 products)"
+        required: false
+        default: "100"
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+      options: --init --ipc=host
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Trust the checked-out workspace for Git metadata
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify synthetic benchmark unit tests
+        run: node --test tests/scripts/performance-synthetic.test.mjs
+      - name: Build production site
+        run: npm run build
+      - name: Start local production preview
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/triad-preview.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/triad-preview.log
+          exit 1
+      - name: Run labelled synthetic browser sessions
+        env:
+          SYNTHETIC_USERS: ${{ github.event.inputs.users || '5' }}
+          SYNTHETIC_ITERATIONS: ${{ github.event.inputs.iterations || '2' }}
+          SYNTHETIC_CATALOG_SIZE: ${{ github.event.inputs.catalog_size || '100' }}
+        run: |
+          npm run performance:synthetic -- --url http://127.0.0.1:4173 --users "$SYNTHETIC_USERS" --iterations "$SYNTHETIC_ITERATIONS" --catalog-size "$SYNTHETIC_CATALOG_SIZE"
+      - name: Upload synthetic benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: triad-synthetic-performance-${{ github.run_id }}
+          path: artifacts/performance/synthetic-traffic/
+          retention-days: 30
+          if-no-files-found: warn

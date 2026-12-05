@@ -1,0 +1,81 @@
+import { readdir, readFile } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
+import { resolve, relative } from "node:path";
+
+const outputDirectory = resolve(process.argv[2] || "dist");
+const limits = {
+  totalJavaScriptGzipKiB: 48,
+  largestJavaScriptGzipKiB: 32,
+  totalCssGzipKiB: 18,
+};
+
+async function collectAssets(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const files = await Promise.all(
+    entries.map(async (entry) => {
+      const path = resolve(directory, entry.name);
+      return entry.isDirectory() ? collectAssets(path) : [path];
+    }),
+  );
+  return files.flat();
+}
+
+const files = await collectAssets(resolve(outputDirectory, "assets"));
+const assets = await Promise.all(
+  files
+    .filter((file) => /\.(?:js|css)$/i.test(file))
+    .map(async (file) => {
+      const content = await readFile(file);
+      return {
+        file: relative(outputDirectory, file).replaceAll("\\", "/"),
+        type: file.endsWith(".css") ? "css" : "js",
+        rawKiB: content.length / 1024,
+        gzipKiB: gzipSync(content, { level: 9 }).length / 1024,
+      };
+    }),
+);
+
+if (assets.length === 0) {
+  console.error(
+    `No JavaScript or CSS assets found in ${outputDirectory}/assets.`,
+  );
+  process.exit(1);
+}
+const javascript = assets.filter(({ type }) => type === "js");
+const stylesheets = assets.filter(({ type }) => type === "css");
+const sum = (items) => items.reduce((total, item) => total + item.gzipKiB, 0);
+const totalJavaScript = sum(javascript);
+const totalCss = sum(stylesheets);
+const largestJavaScript = Math.max(
+  0,
+  ...javascript.map(({ gzipKiB }) => gzipKiB),
+);
+
+console.log("Production asset sizes (gzip, KiB):");
+for (const asset of assets.sort((a, b) => b.gzipKiB - a.gzipKiB)) {
+  console.log(
+    `  ${asset.gzipKiB.toFixed(2).padStart(7)} KiB  ${asset.file} (${asset.rawKiB.toFixed(2)} KiB raw)`,
+  );
+}
+console.log(
+  `Total JavaScript: ${totalJavaScript.toFixed(2)} / ${limits.totalJavaScriptGzipKiB} KiB`,
+);
+console.log(
+  `Largest JavaScript chunk: ${largestJavaScript.toFixed(2)} / ${limits.largestJavaScriptGzipKiB} KiB`,
+);
+console.log(
+  `Total CSS: ${totalCss.toFixed(2)} / ${limits.totalCssGzipKiB} KiB`,
+);
+
+const violations = [];
+if (totalJavaScript > limits.totalJavaScriptGzipKiB)
+  violations.push("total JavaScript gzip budget exceeded");
+if (largestJavaScript > limits.largestJavaScriptGzipKiB)
+  violations.push("largest JavaScript chunk gzip budget exceeded");
+if (totalCss > limits.totalCssGzipKiB)
+  violations.push("total CSS gzip budget exceeded");
+if (violations.length) {
+  for (const violation of violations) console.error(`::error::${violation}`);
+  process.exit(1);
+}
+console.log("Production bundle budgets: PASS");
