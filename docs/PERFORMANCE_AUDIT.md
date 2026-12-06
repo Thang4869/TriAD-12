@@ -55,7 +55,7 @@ Lighthouse results vary with CPU load, browser version, network conditions, cach
 
 ## Measured image-delivery update — 6 December 2026
 
-[Issue #92](https://github.com/Thang4869/TriAD-12/issues/92) remains **open**. Its current issue body has unchecked scope and acceptance items; this measurement update does not imply the full issue is complete.
+[Issue #92](https://github.com/Thang4869/TriAD-12/issues/92) was reopened after PR #127 merged so the final field-data limitation could be recorded explicitly. The frontend lab audit, regression checks and CI performance workflow are merged; field Core Web Vitals remain not measured because CrUX has no eligible PHONE or DESKTOP record.
 
 ### Test environment
 
@@ -102,7 +102,7 @@ These are lab measurements only. They do not establish field INP or real-user Co
 
 ## Production bundle budgets — 6 December 2026
 
-A dependency-free production bundle check is implemented in the current local working tree. The local change also adds the check after the build in `.github/workflows/test.yml`; this workflow modification has not yet been committed or merged to `main`, so GitHub main does not enforce this budget until that change is reviewed and merged. It measures gzip output from the built JavaScript and CSS assets, reports each chunk, and fails the job when a budget is exceeded.
+A dependency-free production bundle check is merged into `.github/workflows/test.yml` on `main` (PR #127, merge commit `d54c926`). CI runs it after the production build. It measures gzip output from built JavaScript and CSS assets, reports each chunk, and fails the job when a budget is exceeded.
 
 | Budget | Current build | CI limit |
 | --- | ---: | ---: |
@@ -191,13 +191,13 @@ Each JSON artifact under `artifacts/performance/synthetic-traffic/` records:
 - Journey-action outcomes and elapsed time for product modal, synthetic login, add-to-cart, cart drawer, checkout quote, discount application and mocked COD checkout. Each API request is logged with method, path, fixture name, status and elapsed time; request bodies and personal data are not recorded.
 - Synthetic INP estimate from Event Timing entries grouped by `interactionId` (nearest-rank p98 of observed interaction durations), alongside sample count, median, p75, min and max. If the browser does not expose usable entries, the value remains null. This is a lab-only interaction estimate, not field INP.
 
-The local workflow file `.github/workflows/synthetic-performance.yml` is prepared to build the production site, serve it on loopback, run the labelled scenario, and retain the JSON report as a 30-day artifact. It is not present on GitHub `main` yet and is not active in Actions until committed and merged. Reports are generated evidence and should not be committed by default. Compare runs only when the commit, runner/browser, viewport mix and scenario configuration are understood; synthetic percentiles are not Google's field Core Web Vitals.
+The `.github/workflows/synthetic-performance.yml` workflow is merged into `main` with PR #127. GitHub Actions run [#4](https://github.com/Thang4869/TriAD-12/actions/runs/47582881475) passed all steps and uploaded a 30-day JSON artifact (`triad-synthetic-performance-47582881475`). Reports are generated evidence and should not be committed by default. Compare runs only when the commit, runner/browser, viewport mix and scenario configuration are understood; synthetic percentiles are not Google's field Core Web Vitals.
 
 ### Current limitations
 
 - The simulated sessions do not reproduce the diversity of real devices, networks, geographies, browser extensions, user behavior or cache histories.
 - Synthetic INP is now observed with the browser Event Timing API for interactions at or above the 16 ms observation threshold. It is explicitly labelled synthetic and must not be presented as CrUX or real-user INP.
-- The runner uses deterministic local API fixtures. It validates frontend login/cart/checkout behavior and interaction timings, but does not validate backend authentication, inventory, persistence, checkout service latency, payment, or database load. Full-stack E2E remains the acceptance path for real backend integration.
+- The frontend runner uses deterministic local API fixtures. It validates frontend login/cart/checkout behavior and interaction timings, but does not itself validate backend authentication, inventory, persistence, checkout service latency, payment, or database load. A separate local k6 backend/database load validation is recorded below; the Frontend ↔ Backend auth/checkout E2E acceptance check passed in CI.
 - CrUX remains **not measured** until eligible Chrome field data exists. Do not increase artificial traffic or relabel synthetic runs as real-user evidence.
 
 ### Initial synthetic diagnostic — 6 December 2026
@@ -266,7 +266,7 @@ The configuration was committed as `7c30846` and deployed to the stable Vercel s
 
 The local-only synthetic runner now accepts `--catalog-size` (default 100; bounded to 500). It creates deterministic product fixtures and serves them through the same 12-item pagination flow used by the frontend. The browser automatically exercises every Load more page before recording the final CLS sample. Each product-page report records expected/rendered item counts, pages loaded, expansion duration and complete/incomplete status. An incomplete catalog expansion fails the run. The benchmark uses a DOM click for the off-screen Load more control rather than programmatic scrolling, avoiding scroll-induced viewport movement being misclassified as layout shift.
 
-The prepared local workflow exposes `catalog_size` as a manual input (default 100, maximum 500); the workflow is not yet present on GitHub main. The fixture is synthetic and does not contact the backend, create orders, or measure database load.
+The merged GitHub Actions workflow exposes `catalog_size` as a manual input (default 100, maximum 500). The fixture is synthetic and does not contact the backend, create orders, or measure database load.
 
 ### Local results
 
@@ -286,7 +286,7 @@ Artifacts are retained locally and ignored by Git:
 
 ### Remaining limitation
 
-The live Vercel staging API is now reachable and reports `total = 3`. Therefore, 500 products is a bounded synthetic stress fixture, **not proof that the complete live catalog was measured**. Repeat the stress test with the actual catalog total if it grows materially. Issue #92 remains open until the prepared performance changes are reviewed and merged, CI is green on the merged commit, and field-data limitations are accepted and documented.
+The live Vercel staging API is now reachable and reports `total = 3`. Therefore, 500 products is a bounded synthetic stress fixture, **not proof that the complete live catalog was measured**. Repeat the stress test with the actual catalog total if it grows materially. PR #127 is merged and its required CI checks passed; the remaining external limitation is the absence of eligible CrUX field data.
 
 
 ### Live staging catalog and cache re-check � 6 December 2026
@@ -305,7 +305,7 @@ The cache configuration from commit `7c30846ab960fc356a4517d197818c6419acfb11` i
 | Stable image `/images/11.webp` | `public, max-age=86400, stale-while-revalidate=604800` | PASS |
 | API `/api/products?page=1&limit=50` | `no-store` | PASS � dynamic response is not cached |
 
-The deployed image response was `image/webp`; the API returned the three staging fixture products and `total = 3`. This verifies the live staging response policy, not GitHub Pages headers. The cache change is on feature-branch commit `7c30846`; it has not been merged into GitHub `main`.
+The deployed image response was `image/webp`; the API returned the three staging fixture products and `total = 3`. This verifies the live staging response policy, not GitHub Pages headers. The same cache policy is tracked in `main` `vercel.json` at merge commit `d54c926`; the stable staging hostname was checked after deployment.
 
 ### Latest 500-product synthetic journey � 6 December 2026
 
@@ -340,8 +340,25 @@ A high CLS outlier in the first corrected run (0.182, mobile homepage) exposed a
 
 Latest local artifact: `artifacts/performance/synthetic-traffic/synthetic-2026-12-05T23-12-19-009Z.json`. It records the pre-fix HEAD `b5f9563dfbbc72b03078b41bbeb6d26632169fa5` and a dirty working tree; the corrected source changes were subsequently committed as `6827a6d9d7223431aa0bdb7617a48c29411c8a1b`.
 
-### Final disposition — Issue #92 remains open
+## Backend and database synthetic load validation — 6 December 2026
 
-The Issue #92 work is in PR [#127](https://github.com/Thang4869/TriAD-12/pull/127). The original PR run passed Test & Coverage but failed Synthetic Performance Benchmark; the harness and hero layout fixes were pushed in commit `6827a6d`. The follow-up local benchmark passes 70/70 actions with no unhandled API fixtures. All five GitHub checks on the latest PR commit pass, including synthetic performance, unit/integration and E2E, deployed HTTPS acceptance, and Frontend ↔ Backend auth/checkout acceptance. The PR is mergeable; it has not been merged. The Vercel Preview is READY, but unauthenticated smoke requests are blocked by Deployment Protection.
+The frontend mock benchmark is complemented by the existing k6 scenarios in `Thang4869/TriAD-Backend` at main commit `be47887335ddba8f95762b580ea8fa4a692a4ce0`. Both scenarios ran against a disposable local API, PostgreSQL 16 and Redis 7; the API readiness endpoint reported database, cache and queue components healthy. The test used 10 synthetic accounts and product fixtures. No staging or production endpoint was contacted.
 
-Do not close Issue #92 yet. CrUX has no eligible PHONE or DESKTOP record, so field INP/CWV must remain **not measured**. The live staging API contains three fixtures; the 500-item test remains a synthetic stress fixture. The mocked checkout does not measure real backend service latency, persistence, payment or database load. The remaining decision is maintainer acceptance of these documented limits and explicit authorization to merge PR #127.
+| Scenario | VUs | RPS cap | Completed checkout cycles | HTTP / cart / checkout failures | Checkout p50 | p95 | p99 | Max |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Checkout baseline | 5 | 10 | 603 | 0 / 0 / 0 | 51.68 ms | 106.50 ms | 209.62 ms | 344.03 ms |
+| Hot-product contention | 10 | 20 | 1,208 | 0 / 0 / 0 | 48.56 ms | 108.74 ms | 169.97 ms | 368.91 ms |
+
+Observed throughput was 9.89 and 19.69 HTTP requests/second respectively. The contention scenario recorded zero transaction conflicts and zero retries. PostgreSQL connection monitoring sampled every five seconds for two minutes (24 samples): maximum 13 total connections and five active connections; averages were 12.62 total and 1.54 active.
+
+Point-in-time resource snapshots (not peak values): PostgreSQL used 83.4 MiB at 18.53% CPU during baseline and 102.7 MiB at 39.65% CPU during contention. Redis used 8.38 MiB at 1.32% CPU and 12.09 MiB at 3.10% CPU respectively.
+
+The test set `RATE_LIMIT_MAX=10000` only in the disposable local API and applied k6 request-rate caps; rate-limiter capacity was therefore not measured. The email worker was disabled and checkout used the synthetic COD path only. No email was delivered and no external payment provider was called. This is repeatable local load evidence, not a production or hosted-staging capacity guarantee. Sanitized results are retained locally at `E:\DNEK-issue92-perf\reports\performance\issue92r3-sanitized.json`; token-bearing temporary summaries were deleted.
+
+## Final disposition — Issue #92 ready for closure after evidence update
+
+PR [#127](https://github.com/Thang4869/TriAD-12/pull/127) was merged into `main` as `d54c92659d14e8df41ecd4f7a853c5a27e3c3f21`. Its five required checks passed. On the merge commit, GitHub Actions Synthetic Performance run [#4](https://github.com/Thang4869/TriAD-12/actions/runs/47582881475) passed and uploaded its artifact; Test & Coverage run #304 passed; the CrUX monitor run #3 completed successfully but returned no eligible PHONE or DESKTOP field record. The bundle budget check is enforced in CI, and the deployed staging cache headers were verified.
+
+The frontend engineering scope and acceptance criteria are now evidenced by production bundle budgets, Lighthouse medians, responsive image delivery, code splitting, cache headers, synthetic storefront journeys, full-stack E2E, and the supplemental local backend/database load test. The only item that cannot be produced without eligible real visitors is **field Core Web Vitals / field INP**. Keep it explicitly **not measured**; synthetic INP is a lab estimate and must not be presented as field INP. The weekly CrUX monitor remains active so this evidence can be added if real Chrome field data becomes available.
+
+After this documentation update is merged, Issue #92 can be closed as engineering work complete with the CrUX limitation retained in the issue.
