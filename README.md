@@ -55,11 +55,8 @@ Browser
   +-- Multi-page HTML entry points
   |
   +-- src/app/          Bootstrap and application orchestration
-  |
   +-- src/modules/      Feature modules (products, cart, checkout, auth, ...)
-  |
   +-- src/shared/       Shared services, models, repositories and utilities
-  |
   +-- /api
         |
         +-- Local development: Vite proxy -> local backend
@@ -156,14 +153,14 @@ The checked-in proxy uses a fixed Render staging upstream. Review the deployment
 
 ## CI and verification
 
-The Test & Coverage workflow runs:
+The Test & Coverage workflow includes:
 
 1. Deployment-configuration and API-proxy safeguards.
 2. Production build, unit/integration coverage and browser E2E tests.
 3. Deployed HTTPS-origin checks.
 4. Fullstack auth and checkout journeys against disposable PostgreSQL and Redis services, with the backend main branch checked out separately.
 
-The latest main-branch Test & Coverage run verified for this README update is dated 29 November 2026 ([run #280](https://github.com/Thang4869/TriAD-12/actions/runs/46282842589)). It completed successfully across all three jobs: `test`, `Frontend ↔ Backend auth and checkout`, and `Deployed HTTPS origin / cookie acceptance`. A successful hosted-staging job is not, by itself, proof that every credentialed scenario ran; check the workflow summary and uploaded result artifact before making that claim.
+A successful workflow is evidence only for the exact commit and jobs shown in its run summary. It is not, by itself, proof that every credentialed hosted scenario ran. Check the workflow summary and uploaded artifacts before making that claim.
 
 ## Deployment
 
@@ -195,9 +192,16 @@ See [Auth/session acceptance](docs/AUTH_SESSION_ACCEPTANCE.md) and [Authenticate
 
 ## Performance
 
-Performance work is tracked in [Issue #92](https://github.com/Thang4869/TriAD-12/issues/92). Recent merged changes include [PR #97](https://github.com/Thang4869/TriAD-12/pull/97) (layout shifts and image payload), [PR #98](https://github.com/Thang4869/TriAD-12/pull/98) (hero preload correction) and [PR #99](https://github.com/Thang4869/TriAD-12/pull/99) (icon weight loading).
+Performance tracking Issue [#92](https://github.com/Thang4869/TriAD-12/issues/92) is closed and its work has been merged, including [PR #128](https://github.com/Thang4869/TriAD-12/pull/128).
 
-No Lighthouse score or field Core Web Vitals result is claimed here. Follow [the performance audit procedure](docs/PERFORMANCE_AUDIT.md) and retain reproducible reports before publishing numerical comparisons.
+The remaining acceptance distinction is important:
+
+- Lighthouse is lab data; comparisons require repeated runs under the same device/profile/network conditions and should report the median, not a single best score.
+- The previous audit recorded mobile Lighthouse 75 with LCP 7,229 ms and desktop 95 with LCP 1,506 ms. These are historical single-run observations, not a current baseline or proof of a sustained improvement.
+- No CrUX field result is claimed until the origin has eligible real-user data. Synthetic traffic does not create valid CrUX user experience measurements.
+- Keep reports/artifacts out of commits unless explicitly intended as reviewed project evidence.
+
+Use [the performance audit procedure](docs/PERFORMANCE_AUDIT.md) to run reproducible mobile/desktop profiles, retain at least three comparable samples and report median values. Use the CrUX script only when real field data is available.
 
 ## Project documentation
 
