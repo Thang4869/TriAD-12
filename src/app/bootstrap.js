@@ -71,18 +71,22 @@ function getComponentsForPage(page) {
     {
       elementId: "cart-drawer-container",
       filePath: `${root}pages/cart-drawer.html`,
+      optional: true,
     },
     {
       elementId: "product-modal-container",
       filePath: `${root}pages/product-modal.html`,
+      optional: true,
     },
     {
       elementId: "checkout-modal-container",
       filePath: `${root}pages/checkout-modal.html`,
+      optional: true,
     },
     {
       elementId: "success-modal-container",
       filePath: `${root}pages/success-modal.html`,
+      optional: true,
     },
     {
       elementId: "auth-modal-container",

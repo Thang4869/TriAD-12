@@ -173,6 +173,24 @@ describe("loader", () => {
       );
     });
 
+    it("should skip an optional component when its mount point is absent", async () => {
+      const results = await loadComponents([
+        {
+          elementId: "optional-modal-container",
+          filePath: "modal.html",
+          optional: true,
+        },
+      ]);
+
+      expect(results[0]).toMatchObject({
+        success: true,
+        skipped: true,
+        optional: true,
+      });
+      expect(global.fetch).not.toHaveBeenCalled();
+      expect(console.warn).not.toHaveBeenCalled();
+    });
+
     it("should preserve a server-rendered component when requested", async () => {
       document.body.innerHTML =
         '<div id="test-container"><p>Server rendered</p></div>';

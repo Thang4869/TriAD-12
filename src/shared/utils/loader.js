@@ -28,6 +28,9 @@ export async function loadComponents(components) {
   return Promise.all(
     components.map(async (config) => {
       const existingElement = document.getElementById(config.elementId);
+      if (!existingElement && config.optional) {
+        return { ...config, success: true, skipped: true };
+      }
       if (config.skipIfPresent && existingElement?.innerHTML.trim()) {
         return { ...config, success: true };
       }

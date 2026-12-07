@@ -97,7 +97,9 @@
         </div>
         <button
           id="notification-btn"
-          class="hover:text-brand-accent transition-colors relative p-1"
+          type="button"
+          aria-label="Thông báo"
+          class="relative"
           title="Thông báo"
         >
           <i class="ph ph-bell text-xl"></i>
@@ -108,7 +110,9 @@
         </button>
         <button
           id="account-btn"
-          class="hover:text-brand-accent transition-colors flex items-center gap-1 text-sm font-medium p-1"
+          type="button"
+          aria-label="Tài khoản"
+          class="flex items-center gap-1 text-sm font-medium"
           title="Tài khoản"
         >
           <i class="ph ph-user-circle text-xl"></i>
@@ -116,7 +120,9 @@
         </button>
         <button
           id="cart-icon-btn"
-          class="hover:text-brand-accent transition-colors relative p-1"
+          type="button"
+          aria-label="Mở giỏ hàng"
+          class="relative"
           title="Giỏ hàng"
         >
           <i class="ph ph-shopping-bag text-xl"></i>
@@ -137,14 +143,14 @@
             class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full hidden"
           ></span>
         </button>
-        <button id="mobile-cart-btn" class="relative p-1">
+        <button id="mobile-cart-btn" type="button" aria-label="Mở giỏ hàng" class="relative">
           <i class="ph ph-shopping-bag text-xl"></i>
           <span
             class="absolute -top-0.5 -right-1 bg-black text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center"
             >0</span
           >
         </button>
-        <button id="mobile-account-btn" class="relative p-1">
+        <button id="mobile-account-btn" type="button" aria-label="Tài khoản" class="relative">
           <i class="ph ph-user-circle text-xl"></i>
         </button>
         <button id="mobile-menu-btn" class="focus:outline-none p-1">
