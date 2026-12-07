@@ -196,6 +196,15 @@ export async function bootstrap() {
     await authService.restoreCsrfToken();
     const currentPage = getCurrentPage();
     const components = getComponentsForPage(currentPage);
+
+    // Auth modal is shared by every page, including legacy page shells that
+    // do not declare its mount point in their HTML.
+    if (!document.getElementById("auth-modal-container")) {
+      const authModalContainer = document.createElement("div");
+      authModalContainer.id = "auth-modal-container";
+      document.body.append(authModalContainer);
+    }
+
     const results = await loadComponents(components);
     const failed = results.filter(({ success }) => !success);
 
