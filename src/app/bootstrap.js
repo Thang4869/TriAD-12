@@ -57,12 +57,13 @@ function getRootPath() {
   return "./";
 }
 
-function getComponentsForPage(page) {
+function getComponentsForPage(page, router) {
   const root = getRootPath();
   const sharedComponents = [
     {
       elementId: "header-container",
       filePath: `${root}components/header.html`,
+      callback: () => router.fixHeaderLinks(),
     },
     {
       elementId: "footer-container",
@@ -199,7 +200,8 @@ export async function bootstrap() {
   try {
     await authService.restoreCsrfToken();
     const currentPage = getCurrentPage();
-    const components = getComponentsForPage(currentPage);
+    const router = new RouterService();
+    const components = getComponentsForPage(currentPage, router);
 
     // Auth modal is shared by every page, including legacy page shells that
     // do not declare its mount point in their HTML.
@@ -262,7 +264,6 @@ export async function bootstrap() {
       container.register("adminController", new AdminController());
     }
 
-    const router = new RouterService();
     const uiService = new UIService(container.get("cartController"));
     const keyboardService = new KeyboardService(
       container.get("cartController"),
