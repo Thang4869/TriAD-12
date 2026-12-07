@@ -411,14 +411,10 @@ describe("ModalController", () => {
   });
 
   describe("handleBuyNow", () => {
-    let scrollIntoViewMock;
+    let checkoutClickSpy;
 
     beforeEach(() => {
-      scrollIntoViewMock = vi.fn();
-      const checkoutBtn = document.getElementById("checkout-btn");
-      if (checkoutBtn) {
-        checkoutBtn.scrollIntoView = scrollIntoViewMock;
-      }
+      checkoutClickSpy = vi.spyOn(document.getElementById("checkout-btn"), "click");
     });
 
     it("should return early if product not found", () => {
@@ -449,7 +445,7 @@ describe("ModalController", () => {
       expect(closeSpy).not.toHaveBeenCalled();
       vi.advanceTimersByTime(1000);
       expect(window.cartController.openDrawer).not.toHaveBeenCalled();
-      expect(scrollIntoViewMock).not.toHaveBeenCalled();
+      expect(checkoutClickSpy).not.toHaveBeenCalled();
       expect(window.notifications.add).not.toHaveBeenCalled();
 
       window.cartController.addToCart.mock.calls[0][3]();
@@ -459,7 +455,7 @@ describe("ModalController", () => {
       expect(window.cartController.openDrawer).toHaveBeenCalled();
 
       vi.advanceTimersByTime(300);
-      expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: "smooth" });
+      expect(checkoutClickSpy).toHaveBeenCalledOnce();
     });
 
     it("should work without notifications", () => {
@@ -484,16 +480,16 @@ describe("ModalController", () => {
 
       vi.advanceTimersByTime(1000);
       expect(closeSpy).not.toHaveBeenCalled();
-      expect(scrollIntoViewMock).not.toHaveBeenCalled();
+      expect(checkoutClickSpy).not.toHaveBeenCalled();
       expect(window.notifications.add).not.toHaveBeenCalled();
     });
 
-    it("should not scroll if checkout-btn missing", () => {
+    it("should continue safely if checkout-btn is missing", () => {
       document.getElementById("checkout-btn")?.remove();
       modalController.open(1);
-      modalController.handleBuyNow();
+      expect(() => modalController.handleBuyNow()).not.toThrow();
       vi.advanceTimersByTime(700);
-      expect(scrollIntoViewMock).not.toHaveBeenCalled();
+      expect(window.cartController.openDrawer).toHaveBeenCalled();
     });
   });
 

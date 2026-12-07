@@ -4,3 +4,15 @@
 .hero-gradient {
   background: linear-gradient(135deg, #fdfbf7 0%, #f0f4f8 100%);
 }
+
+/* The global anchor reset uses color: inherit; keep the dark hero CTA legible. */
+.home-buy-cta,
+.home-buy-cta:visited {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff;
+}
+.home-buy-cta:hover,
+.home-buy-cta:focus-visible {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff;
+}

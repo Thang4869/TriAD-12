@@ -223,9 +223,7 @@ export class ModalController {
       setTimeout(() => {
         cart.openDrawer();
         setTimeout(() => {
-          document.getElementById("checkout-btn")?.scrollIntoView({
-            behavior: "smooth",
-          });
+          document.getElementById("checkout-btn")?.click();
         }, 300);
       }, 400);
     });
