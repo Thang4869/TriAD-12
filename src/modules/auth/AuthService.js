@@ -63,6 +63,27 @@ export class AuthService {
   async verifyEmail(token) {
     const result = await this.api.get("/auth/verify-email", { token });
 
+    if (result?.requires2FA) {
+      return {
+        requires2FA: true,
+        preAuthToken: result.preAuthToken,
+        message: result.message,
+      };
+    }
+
+    setCsrfToken(result.csrfToken);
+    this._persistUser(result.user);
+    eventBus.emit(EVENTS.AUTH_LOGIN, { user: result.user });
+
+    return { user: result.user };
+  }
+
+  async verifyTOTP(preAuthToken, token) {
+    const result = await this.api.post("/auth/verify-totp", {
+      preAuthToken,
+      token,
+    });
+
     setCsrfToken(result.csrfToken);
     this._persistUser(result.user);
     eventBus.emit(EVENTS.AUTH_LOGIN, { user: result.user });

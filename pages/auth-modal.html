@@ -64,7 +64,46 @@
       </button>
     </form>
 
-    <p class="text-center text-sm text-gray-500 mt-4">
+    <form id="auth-totp-form" class="hidden space-y-4">
+      <label for="auth-totp-code" class="block text-sm font-medium">
+        Mã xác thực 6 chữ số
+      </label>
+      <input
+        id="auth-totp-code"
+        type="text"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        pattern="[0-9]{6}"
+        minlength="6"
+        maxlength="6"
+        required
+        aria-describedby="auth-totp-help"
+        placeholder="123456"
+        class="border rounded-xl px-4 py-3 w-full tracking-widest text-center"
+      />
+      <p id="auth-totp-help" class="text-sm text-gray-500">
+        Mở ứng dụng xác thực đã liên kết với tài khoản để lấy mã hiện tại.
+      </p>
+      <button
+        id="auth-totp-submit"
+        type="submit"
+        class="w-full bg-black text-white py-3 rounded-full font-semibold disabled:opacity-50"
+      >
+        Xác minh và đăng nhập
+      </button>
+      <button
+        id="auth-totp-back"
+        type="button"
+        class="w-full py-2 text-sm text-gray-600 hover:underline"
+      >
+        Quay lại đăng nhập
+      </button>
+    </form>
+
+    <p
+      id="auth-switch-container"
+      class="text-center text-sm text-gray-500 mt-4"
+    >
       <span id="auth-switch-text">Chưa có tài khoản?</span>
       <a
         href="#"

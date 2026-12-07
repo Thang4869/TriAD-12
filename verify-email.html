@@ -82,6 +82,23 @@
       <p id="verification-status" role="status" aria-live="polite">
         Đang kiểm tra liên kết…
       </p>
+      <form id="verification-totp-form" hidden>
+        <label for="verification-totp-code">Mã xác thực 6 chữ số</label>
+        <input
+          id="verification-totp-code"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          pattern="[0-9]{6}"
+          minlength="6"
+          maxlength="6"
+          required
+          placeholder="123456"
+        />
+        <button id="verification-totp-submit" type="submit">
+          Xác minh và đăng nhập
+        </button>
+      </form>
       <form id="resend-verification-form">
         <label for="verification-email">Email</label>
         <input

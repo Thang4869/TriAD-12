@@ -13,6 +13,7 @@ export class AuthController {
   constructor() {
     this.mode = "login"; // "login" | "register"
     this._pendingAction = null;
+    this._preAuthToken = null;
     this.setupEventListeners();
     this.updateHeaderUI();
 
@@ -78,6 +79,16 @@ export class AuthController {
     });
 
     document
+      .getElementById("auth-totp-form")
+      ?.addEventListener("submit", (e) => {
+        this.handleTOTPSubmit(e);
+      });
+
+    document.getElementById("auth-totp-back")?.addEventListener("click", () => {
+      this._resetTOTPChallenge();
+    });
+
+    document
       .getElementById("mobile-account-btn")
       ?.addEventListener("click", () => {
         document.getElementById("account-btn")?.click();
@@ -108,6 +119,7 @@ export class AuthController {
     content?.classList.add("scale-95");
     setTimeout(() => modal.classList.add("hidden"), 300);
     document.body.style.overflow = "";
+    this._resetTOTPChallenge();
     this._clearError();
   }
 
@@ -132,6 +144,7 @@ export class AuthController {
       if (switchText) switchText.textContent = "Chưa có tài khoản?";
       if (switchLink) switchLink.textContent = "Đăng ký ngay";
     }
+    this._resetTOTPChallenge();
     this._clearError();
   }
 
@@ -173,9 +186,7 @@ export class AuthController {
       const result = await authService.login(email, password);
 
       if (result.requires2FA) {
-        this._showInfo(
-          "Tài khoản của bạn bật 2FA — tính năng này chưa được hỗ trợ trên giao diện, vui lòng dùng ứng dụng khác.",
-        );
+        this._showTOTPChallenge(result.preAuthToken);
         return;
       }
 
@@ -199,6 +210,74 @@ export class AuthController {
     }
   }
 
+  _showTOTPChallenge(preAuthToken) {
+    if (!preAuthToken) {
+      this._showError(
+        "Không thể khởi tạo xác minh 2FA. Vui lòng đăng nhập lại.",
+      );
+      return;
+    }
+
+    this._preAuthToken = preAuthToken;
+    document.getElementById("auth-form")?.classList.add("hidden");
+    document.getElementById("auth-switch-container")?.classList.add("hidden");
+    document.getElementById("auth-totp-form")?.classList.remove("hidden");
+    const title = document.getElementById("auth-modal-title");
+    if (title) title.textContent = "Xác minh hai bước";
+    document.getElementById("auth-totp-code")?.focus();
+    this._showInfo("Nhập mã 6 chữ số từ ứng dụng xác thực của bạn.");
+  }
+
+  _resetTOTPChallenge() {
+    this._preAuthToken = null;
+    const form = document.getElementById("auth-totp-form");
+    form?.classList.add("hidden");
+    form?.reset();
+    document.getElementById("auth-form")?.classList.remove("hidden");
+    document
+      .getElementById("auth-switch-container")
+      ?.classList.remove("hidden");
+    if (document.getElementById("auth-modal-title")) {
+      document.getElementById("auth-modal-title").textContent =
+        this.mode === "register" ? "Tạo tài khoản" : "Đăng nhập";
+    }
+  }
+
+  async handleTOTPSubmit(event) {
+    event.preventDefault();
+    this._clearError();
+
+    const token = document.getElementById("auth-totp-code")?.value.trim();
+    const submit = document.getElementById("auth-totp-submit");
+    if (!this._preAuthToken || !/^\d{6}$/.test(token || "")) {
+      this._showError("Vui lòng nhập mã xác thực gồm 6 chữ số.");
+      return;
+    }
+
+    if (submit) submit.disabled = true;
+    try {
+      const result = await authService.verifyTOTP(this._preAuthToken, token);
+      this._preAuthToken = null;
+      window.toast?.success(
+        "Đăng nhập thành công",
+        `Chào mừng ${result.user.firstName || result.user.email}!`,
+      );
+      this.close();
+
+      const pending = this._pendingAction;
+      this._pendingAction = null;
+      if (typeof pending === "function") pending();
+    } catch (error) {
+      const message =
+        error instanceof ApiError
+          ? error.message
+          : "Không thể xác minh mã. Vui lòng thử lại.";
+      this._showError(message);
+    } finally {
+      if (submit) submit.disabled = false;
+    }
+  }
+
   toggleAccountMenu() {
     const menu = document.getElementById("account-menu");
     const button = document.getElementById("account-btn");
@@ -211,7 +290,9 @@ export class AuthController {
 
   closeAccountMenu() {
     document.getElementById("account-menu")?.classList.add("hidden");
-    document.getElementById("account-btn")?.setAttribute("aria-expanded", "false");
+    document
+      .getElementById("account-btn")
+      ?.setAttribute("aria-expanded", "false");
   }
 
   async handleLogout() {
@@ -241,7 +322,8 @@ export class AuthController {
     const accountAdminLink = document.getElementById("account-admin-link");
     const logoutButton = document.getElementById("account-logout-btn");
 
-    if (menuName) menuName.textContent = user?.firstName || user?.email || "Tài khoản";
+    if (menuName)
+      menuName.textContent = user?.firstName || user?.email || "Tài khoản";
     if (menuEmail) menuEmail.textContent = user?.email || "";
     profileLink?.classList.toggle("hidden", !user);
     ordersLink?.classList.toggle("hidden", !user);

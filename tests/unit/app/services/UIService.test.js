@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+﻿import { describe, it, expect, vi, beforeEach } from "vitest";
 import { UIService } from "../../../../src/app/services/UIService.js";
 
 describe("UIService", () => {
@@ -134,18 +134,30 @@ describe("UIService", () => {
   });
 
   describe("_initSearchSuggestion", () => {
-    it("should hide suggestion when clicking outside", () => {
+    it("should close suggestions and reset combobox ARIA state when clicking outside", () => {
       document.body.innerHTML = `
-        <div id="search-suggestion" class="hidden"></div>
-        <input id="search-input">
+        <div id="search-suggestion" class="hidden">
+          <div role="option" aria-selected="true">Product</div>
+        </div>
+        <input
+          id="search-input"
+          aria-expanded="true"
+          aria-activedescendant="search-suggestion-0"
+        >
       `;
 
       uiService = new UIService(mockCartController);
       const suggestion = document.getElementById("search-suggestion");
+      const input = document.getElementById("search-input");
+      const option = suggestion.querySelector('[role="option"]');
       suggestion.classList.remove("hidden");
 
       document.body.click();
+
       expect(suggestion.classList.contains("hidden")).toBe(true);
+      expect(input.getAttribute("aria-expanded")).toBe("false");
+      expect(input.hasAttribute("aria-activedescendant")).toBe(false);
+      expect(option.getAttribute("aria-selected")).toBe("false");
     });
 
     it("should NOT hide suggestion when clicking inside search input", () => {
