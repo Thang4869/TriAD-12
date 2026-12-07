@@ -100,7 +100,7 @@
   margin: 0;
   border: 0;
   opacity: 0;
-  cursor: text;
+  cursor: default;
   color: transparent;
   caret-color: transparent;
   font-size: 16px;
