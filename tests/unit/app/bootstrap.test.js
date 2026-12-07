@@ -231,6 +231,19 @@ describe("bootstrap", () => {
     );
   });
 
+  it("normalizes header links immediately when the header component is inserted", async () => {
+    loadComponentsMock.mockImplementation(async (components) => {
+      const header = components.find(({ elementId }) => elementId === "header-container");
+      expect(header).toEqual(expect.objectContaining({ callback: expect.any(Function) }));
+
+      header.callback();
+
+      expect(RouterServiceMock.mock.instances[0].fixHeaderLinks).toHaveBeenCalledTimes(1);
+      return [{ success: true }];
+    });
+
+    await bootstrap();
+  });
   it("creates the shared auth modal mount point on pages that omit it", async () => {
     Object.defineProperty(window, "location", {
       value: { pathname: "/pages/contact.html" },
