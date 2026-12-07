@@ -14,34 +14,56 @@ export class RouterService {
     return "./";
   }
 
+  _getSiteRootPath() {
+    const pathname = window.location.pathname || "/";
+    const pagesIndex = pathname.indexOf("/pages/");
+
+    if (pagesIndex >= 0) {
+      return `${pathname.slice(0, pagesIndex)}/`;
+    }
+
+    if (pathname.endsWith("/")) {
+      return pathname;
+    }
+
+    return pathname.slice(0, pathname.lastIndexOf("/") + 1) || "/";
+  }
+
   fixHeaderLinks() {
-    const root = this.rootPath;
+    const siteRoot = this._getSiteRootPath();
     const allLinks = document.querySelectorAll("#header-container a, footer a");
 
     allLinks.forEach((link) => {
-      let href = link.getAttribute("href");
+      const href = link.getAttribute("href");
       if (!href) return;
 
+      if (
+        href.startsWith("/") ||
+        href.startsWith("#") ||
+        /^(https?|mailto|javascript|tel):/i.test(href)
+      ) {
+        return;
+      }
+
+      let targetPath;
       if (href === "./") {
-        link.setAttribute("href", root);
+        targetPath = siteRoot;
+      } else if (href.startsWith("./pages/")) {
+        targetPath = new URL(href.slice(2), `http://localhost${siteRoot}`)
+          .pathname;
+      } else if (href.startsWith("pages/")) {
+        targetPath = new URL(href, `http://localhost${siteRoot}`).pathname;
+      } else if (href.startsWith("./")) {
+        targetPath = new URL(href.slice(2), `http://localhost${siteRoot}`)
+          .pathname;
+      } else {
         return;
       }
 
-      if (href.startsWith("./pages/")) {
-        const path = href.replace("./pages/", "");
-        link.setAttribute("href", `${root}pages/${path}`);
-        return;
-      }
-
-      if (href.startsWith("pages/")) {
-        link.setAttribute("href", `${root}${href}`);
-        return;
-      }
-
-      if (href.startsWith("./")) {
-        link.setAttribute("href", `${root}${href.substring(2)}`);
-        return;
-      }
+      link.setAttribute(
+        "href",
+        `${targetPath}${new URL(href, `http://localhost${siteRoot}`).search}${new URL(href, `http://localhost${siteRoot}`).hash}`,
+      );
     });
 
     Logger.debug("Header links fixed.");
@@ -51,7 +73,7 @@ export class RouterService {
     const root = this.rootPath;
 
     document.querySelectorAll("#page-content img").forEach((img) => {
-      let src = img.getAttribute("src");
+      const src = img.getAttribute("src");
       if (!src) return;
 
       if (src.startsWith("images/")) {
@@ -64,10 +86,10 @@ export class RouterService {
     });
 
     document.querySelectorAll("#page-content a").forEach((link) => {
-      let href = link.getAttribute("href");
+      const href = link.getAttribute("href");
       if (!href) return;
 
-      if (href.match(/^(https?|#|mailto|javascript|tel)/i)) return;
+      if (/^(https?|#|mailto|javascript|tel)/i.test(href)) return;
 
       if (href.startsWith("pages/")) {
         if (root === "./") {

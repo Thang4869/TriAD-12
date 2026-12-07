@@ -40,11 +40,11 @@ describe("RouterService", () => {
       `;
       router.fixHeaderLinks();
       const links = document.querySelectorAll("a");
-      expect(links[0].getAttribute("href")).toBe("./");
-      expect(links[1].getAttribute("href")).toBe("./pages/about.html");
-      expect(links[2].getAttribute("href")).toBe("./pages/contact.html");
-      expect(links[3].getAttribute("href")).toBe("./products.html");
-      expect(links[4].getAttribute("href")).toBe("./privacy.html");
+      expect(links[0].getAttribute("href")).toBe("/");
+      expect(links[1].getAttribute("href")).toBe("/pages/about.html");
+      expect(links[2].getAttribute("href")).toBe("/pages/contact.html");
+      expect(links[3].getAttribute("href")).toBe("/products.html");
+      expect(links[4].getAttribute("href")).toBe("/privacy.html");
     });
 
     it("should fix links based on root '../'", () => {
@@ -58,9 +58,9 @@ describe("RouterService", () => {
       `;
       router.fixHeaderLinks();
       const links = document.querySelectorAll("a");
-      expect(links[0].getAttribute("href")).toBe("../");
-      expect(links[1].getAttribute("href")).toBe("../pages/about.html");
-      expect(links[2].getAttribute("href")).toBe("../pages/contact.html");
+      expect(links[0].getAttribute("href")).toBe("/");
+      expect(links[1].getAttribute("href")).toBe("/pages/about.html");
+      expect(links[2].getAttribute("href")).toBe("/pages/contact.html");
     });
 
     it("should handle links with missing href (no href attribute)", () => {
@@ -73,7 +73,7 @@ describe("RouterService", () => {
       expect(() => router.fixHeaderLinks()).not.toThrow();
       const links = document.querySelectorAll("a");
       expect(links[0].getAttribute("href")).toBeNull();
-      expect(links[1].getAttribute("href")).toBe("./");
+      expect(links[1].getAttribute("href")).toBe("/");
     });
   });
 
@@ -249,7 +249,7 @@ describe("RouterService", () => {
       `;
       router.fixHeaderLinks();
       const link = document.querySelector("a");
-      expect(link.getAttribute("href")).toBe("../");
+      expect(link.getAttribute("href")).toBe("/");
     });
 
     it("should handle href starting with './pages/' when root is '../'", () => {
@@ -262,7 +262,7 @@ describe("RouterService", () => {
       `;
       router.fixHeaderLinks();
       const link = document.querySelector("a");
-      expect(link.getAttribute("href")).toBe("../pages/about.html");
+      expect(link.getAttribute("href")).toBe("/pages/about.html");
     });
 
     it("should handle href starting with 'pages/' when root is '../'", () => {
@@ -275,7 +275,7 @@ describe("RouterService", () => {
       `;
       router.fixHeaderLinks();
       const link = document.querySelector("a");
-      expect(link.getAttribute("href")).toBe("../pages/contact.html");
+      expect(link.getAttribute("href")).toBe("/pages/contact.html");
     });
 
     it("should handle href starting with './' (other) when root is '../'", () => {
@@ -288,7 +288,7 @@ describe("RouterService", () => {
       `;
       router.fixHeaderLinks();
       const link = document.querySelector("a");
-      expect(link.getAttribute("href")).toBe("../products.html");
+      expect(link.getAttribute("href")).toBe("/products.html");
     });
   });
 
@@ -431,5 +431,31 @@ describe("RouterService header links outside rewrite patterns", () => {
     expect(document.getElementById("relative").getAttribute("href")).toBe(
       "catalog",
     );
+  });
+});
+
+describe("RouterService canonical header navigation", () => {
+  it("keeps header links rooted when called repeatedly from nested pages", () => {
+    delete window.location;
+    window.location = { pathname: "/pages/products.html" };
+    const router = new RouterService();
+    document.body.innerHTML =
+      '<div id="header-container"><a href="./pages/contact.html">Contact</a></div>';
+    router.fixHeaderLinks();
+    router.fixHeaderLinks();
+    expect(
+      document.querySelector("#header-container a").getAttribute("href"),
+    ).toBe("/pages/contact.html");
+  });
+  it("preserves a project base path for hosted subpath deployments", () => {
+    delete window.location;
+    window.location = { pathname: "/TriAD-12/pages/products.html" };
+    const router = new RouterService();
+    document.body.innerHTML =
+      '<div id="header-container"><a href="./pages/contact.html">Contact</a></div>';
+    router.fixHeaderLinks();
+    expect(
+      document.querySelector("#header-container a").getAttribute("href"),
+    ).toBe("/TriAD-12/pages/contact.html");
   });
 });
