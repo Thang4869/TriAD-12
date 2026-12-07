@@ -59,13 +59,15 @@ test("product card purchase action is visible on keyboard focus", async ({
 
   await expect(productCard).toBeVisible();
   await addToCartButton.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
 
+  await expect(addToCartButton).toBeFocused();
   await expect(addToCartButton).toBeVisible();
   await expect(addToCartButton).toHaveCSS("opacity", "1");
-  await expect(addToCartButton).toHaveCSS(
-    "transform",
-    "matrix(1, 0, 0, 1, 0, 0)",
-  );
+  await expect(addToCartButton).toHaveCSS("outline-style", "solid");
+  await expect(addToCartButton).toHaveCSS("outline-width", "3px");
+  await expect(addToCartButton).toHaveCSS("outline-offset", "3px");
 });
 
 test("product detail modal supports quantity changes and keyboard dismissal", async ({
