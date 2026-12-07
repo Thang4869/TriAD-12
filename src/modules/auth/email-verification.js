@@ -11,6 +11,10 @@ export async function initializeEmailVerification(service = authService) {
   const form = document.getElementById("resend-verification-form");
   const email = document.getElementById("verification-email");
   const submit = document.getElementById("resend-verification-submit");
+  const totpForm = document.getElementById("verification-totp-form");
+  const totpCode = document.getElementById("verification-totp-code");
+  const totpSubmit = document.getElementById("verification-totp-submit");
+  let preAuthToken = null;
 
   const showError = (error) => {
     status.textContent =
@@ -19,6 +23,34 @@ export async function initializeEmailVerification(service = authService) {
         : "Không thể hoàn tất yêu cầu. Vui lòng thử lại.";
     status.dataset.state = "error";
   };
+
+  totpForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (totpSubmit.disabled || !totpForm.reportValidity()) return;
+
+    const token = totpCode.value.trim();
+    if (!preAuthToken || !/^\d{6}$/.test(token)) {
+      status.textContent = "Vui lòng nhập mã xác thực gồm 6 chữ số.";
+      status.dataset.state = "error";
+      return;
+    }
+
+    totpSubmit.disabled = true;
+    status.textContent = "Đang xác minh mã 2FA…";
+    status.dataset.state = "pending";
+    try {
+      await service.verifyTOTP(preAuthToken, token);
+      preAuthToken = null;
+      status.textContent =
+        "Email đã được xác minh và đăng nhập thành công. Bạn có thể tiếp tục mua sắm.";
+      status.dataset.state = "success";
+      totpForm.hidden = true;
+    } catch (error) {
+      showError(error);
+    } finally {
+      totpSubmit.disabled = false;
+    }
+  });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -55,7 +87,21 @@ export async function initializeEmailVerification(service = authService) {
   status.textContent = "Đang xác minh email…";
   status.dataset.state = "pending";
   try {
-    await service.verifyEmail(tokens[0]);
+    const result = await service.verifyEmail(tokens[0]);
+    if (result?.requires2FA) {
+      if (!result.preAuthToken) {
+        throw new Error("Missing two-factor challenge token");
+      }
+      preAuthToken = result.preAuthToken;
+      status.textContent =
+        "Email đã được xác minh. Nhập mã 6 chữ số từ ứng dụng xác thực để hoàn tất đăng nhập.";
+      status.dataset.state = "pending";
+      form.hidden = true;
+      if (totpForm) totpForm.hidden = false;
+      totpCode?.focus();
+      return;
+    }
+
     status.textContent = "Email đã được xác minh. Bạn có thể tiếp tục mua sắm.";
     status.dataset.state = "success";
     form.hidden = true;

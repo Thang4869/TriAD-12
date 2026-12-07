@@ -10,6 +10,7 @@ vi.mock("../../../../src/modules/auth/AuthService.js", () => ({
     isAuthenticated: false,
     register: vi.fn(),
     login: vi.fn(),
+    verifyTOTP: vi.fn(),
     logout: vi.fn(),
     getCurrentUser: vi.fn(),
     expireSession: vi.fn(),
@@ -46,6 +47,17 @@ const renderAuthDom = () => {
       <div id="auth-register-fields"></div>
       <button id="auth-submit-btn"></button>
     </form>
+    <form id="auth-totp-form" class="hidden">
+      <div id="auth-totp-control" class="auth-otp-control">
+        <div class="auth-otp-cells" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <input id="auth-totp-code" value="123456">
+      </div>
+      <button id="auth-totp-submit"></button>
+      <button id="auth-totp-back" type="button"></button>
+    </form>
+    <p id="auth-switch-container"></p>
     <h2 id="auth-modal-title"></h2>
     <div id="auth-error" class="hidden text-red-600"></div>
     <div id="auth-modal" class="hidden opacity-0">
@@ -66,6 +78,9 @@ describe("AuthController", () => {
     authService.isAuthenticated = false;
     authService.register.mockResolvedValue({});
     authService.login.mockResolvedValue({
+      user: { email: "user@example.com", firstName: "User" },
+    });
+    authService.verifyTOTP.mockResolvedValue({
       user: { email: "user@example.com", firstName: "User" },
     });
     authService.logout.mockResolvedValue(undefined);
@@ -136,7 +151,9 @@ describe("AuthController", () => {
       .mockResolvedValue(undefined);
 
     document.getElementById("account-btn").click();
-    expect(document.getElementById("account-menu").classList.contains("hidden")).toBe(false);
+    expect(
+      document.getElementById("account-menu").classList.contains("hidden"),
+    ).toBe(false);
     expect(logoutSpy).not.toHaveBeenCalled();
 
     document.getElementById("account-logout-btn").click();
@@ -272,7 +289,7 @@ describe("AuthController", () => {
     expect(document.getElementById("auth-submit-btn").disabled).toBe(false);
   });
 
-  it("shows the unsupported two-factor flow without closing the modal", async () => {
+  it("shows the TOTP challenge after password authentication", async () => {
     authService.login.mockResolvedValue({
       requires2FA: true,
       preAuthToken: "pre-auth",
@@ -280,11 +297,66 @@ describe("AuthController", () => {
 
     await controller.handleSubmit({ preventDefault: vi.fn() });
 
-    expect(document.getElementById("auth-error").textContent).toContain("2FA");
     expect(
-      document.getElementById("auth-modal").classList.contains("hidden"),
+      document.getElementById("auth-form").classList.contains("hidden"),
     ).toBe(true);
+    expect(
+      document.getElementById("auth-totp-form").classList.contains("hidden"),
+    ).toBe(false);
+    expect(
+      document
+        .getElementById("auth-switch-container")
+        .classList.contains("hidden"),
+    ).toBe(true);
+    expect(document.getElementById("auth-modal-title").textContent).toBe(
+      "Xác minh hai bước",
+    );
+    expect(controller._preAuthToken).toBe("pre-auth");
     expect(document.getElementById("auth-submit-btn").disabled).toBe(false);
+  });
+
+  it("sanitizes TOTP input and mirrors the six digits into the visual cells", () => {
+    const input = document.getElementById("auth-totp-code");
+    input.value = "12a34-56";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+
+    expect(input.value).toBe("123456");
+    expect(
+      Array.from(document.querySelectorAll("#auth-totp-control .auth-otp-cells span"))
+        .map((cell) => cell.textContent)
+        .join(""),
+    ).toBe("123456");
+  });
+
+  it("completes login after a valid TOTP challenge", async () => {
+    const pending = vi.fn();
+    controller._pendingAction = pending;
+    controller._showTOTPChallenge("pre-auth");
+
+    await controller.handleTOTPSubmit({ preventDefault: vi.fn() });
+
+    expect(authService.verifyTOTP).toHaveBeenCalledExactlyOnceWith(
+      "pre-auth",
+      "123456",
+    );
+    expect(window.toast.success).toHaveBeenCalledWith(
+      "Đăng nhập thành công",
+      "Chào mừng User!",
+    );
+    expect(pending).toHaveBeenCalledOnce();
+    expect(controller._preAuthToken).toBeNull();
+  });
+
+  it("rejects malformed TOTP input without calling the API", async () => {
+    controller._showTOTPChallenge("pre-auth");
+    document.getElementById("auth-totp-code").value = "12";
+
+    await controller.handleTOTPSubmit({ preventDefault: vi.fn() });
+
+    expect(authService.verifyTOTP).not.toHaveBeenCalled();
+    expect(document.getElementById("auth-error").textContent).toContain(
+      "6 chữ số",
+    );
   });
 
   it("closes after login and invokes a pending action exactly once", async () => {
@@ -365,10 +437,24 @@ describe("AuthController", () => {
     controller.updateHeaderUI();
     expect(label.textContent).toBe("admin@example.com");
     expect(account.title).toBe("Mở menu tài khoản");
-    expect(document.getElementById("account-menu-name").textContent).toBe("admin@example.com");
-    expect(document.getElementById("account-profile-link").classList.contains("hidden")).toBe(false);
-    expect(document.getElementById("account-logout-btn").classList.contains("hidden")).toBe(false);
-    expect(document.getElementById("account-admin-link").classList.contains("hidden")).toBe(false);
+    expect(document.getElementById("account-menu-name").textContent).toBe(
+      "admin@example.com",
+    );
+    expect(
+      document
+        .getElementById("account-profile-link")
+        .classList.contains("hidden"),
+    ).toBe(false);
+    expect(
+      document
+        .getElementById("account-logout-btn")
+        .classList.contains("hidden"),
+    ).toBe(false);
+    expect(
+      document
+        .getElementById("account-admin-link")
+        .classList.contains("hidden"),
+    ).toBe(false);
     expect(admin.classList.contains("hidden")).toBe(false);
     expect(mobileAdmin.classList.contains("hidden")).toBe(false);
 
@@ -474,7 +560,9 @@ describe("AuthController", () => {
     });
 
     expect(() => controller.updateHeaderUI()).not.toThrow();
-    expect(document.getElementById("account-btn").title).toBe("Mở menu tài khoản");
+    expect(document.getElementById("account-btn").title).toBe(
+      "Mở menu tài khoản",
+    );
   });
 
   it("tolerates a missing auth message element", () => {

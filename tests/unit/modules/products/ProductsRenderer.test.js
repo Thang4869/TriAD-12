@@ -318,8 +318,10 @@ describe("ProductsRenderer", () => {
       expect(image.getAttribute("loading")).toBe("lazy");
       const addToCartButton = card.querySelector('[data-action="add-to-cart"]');
       expect(addToCartButton).toBeTruthy();
-      expect(addToCartButton.getAttribute("aria-label")).toBe("Add Container 1000ml to cart");
+      expect(addToCartButton.getAttribute("aria-label")).toBe("Thêm Container 1000ml vào giỏ hàng");
       expect(addToCartButton.dataset.id).toBe(String(product.id));
+      expect(addToCartButton.className).toContain("add-to-cart-btn");
+      expect(addToCartButton.textContent).toContain("Thêm");
       expect(addToCartButton.hasAttribute("disabled")).toBe(true);
       expect(addToCartButton.querySelector("i").getAttribute("aria-hidden")).toBe("true");
       expect(card.querySelector('[data-action="open-modal"]')).toBeTruthy();

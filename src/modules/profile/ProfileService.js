@@ -12,4 +12,16 @@ export class ProfileService {
   updateProfile(data) {
     return this.api.put("/users/me", data);
   }
+
+  enableTwoFactor() {
+    return this.api.post("/auth/2fa/enable", {});
+  }
+
+  verifyTwoFactor(token) {
+    return this.api.post("/auth/2fa/verify", { token });
+  }
+
+  disableTwoFactor(token) {
+    return this.api.post("/auth/2fa/disable", { token });
+  }
 }

@@ -60,6 +60,24 @@ describe("AuthService", () => {
     expect(new AuthService(api).getCurrentUser()).toEqual(user);
   });
 
+  it("returns the email-verification TOTP challenge without creating a session", async () => {
+    api.get.mockResolvedValue({
+      requires2FA: true,
+      preAuthToken: "email-pre-auth",
+      message: "2FA required",
+    });
+
+    await expect(service.verifyEmail("verification-token")).resolves.toEqual({
+      requires2FA: true,
+      preAuthToken: "email-pre-auth",
+      message: "2FA required",
+    });
+
+    expect(service.isAuthenticated).toBe(false);
+    expect(getCsrfToken()).toBeNull();
+    expect(sessionStorage.getItem("triad_current_user")).toBeNull();
+  });
+
   it("does not authenticate when email verification fails", async () => {
     api.get.mockRejectedValue(new Error("Expired verification link"));
 
@@ -70,6 +88,27 @@ describe("AuthService", () => {
     expect(service.isAuthenticated).toBe(false);
     expect(getCsrfToken()).toBeNull();
     expect(sessionStorage.getItem("triad_current_user")).toBeNull();
+  });
+
+  it("finishes two-factor sign-in and saves the returned session", async () => {
+    const user = { id: "totp-user", email: "totp@example.com" };
+    api.post.mockResolvedValue({
+      user,
+      csrfToken: "totp-csrf-token",
+    });
+
+    await expect(
+      service.verifyTOTP("pre-auth-token", "123456"),
+    ).resolves.toEqual({
+      user,
+    });
+
+    expect(api.post).toHaveBeenCalledWith("/auth/verify-totp", {
+      preAuthToken: "pre-auth-token",
+      token: "123456",
+    });
+    expect(service.getCurrentUser()).toEqual(user);
+    expect(getCsrfToken()).toBe("totp-csrf-token");
   });
 
   it("requests a new verification email without authenticating", async () => {
@@ -284,13 +323,11 @@ describe("AuthService alternate authentication states", () => {
     const apiClient = {
       baseURL: "/api",
       get: vi.fn(),
-      post: vi
-        .fn()
-        .mockResolvedValue({
-          requires2FA: true,
-          preAuthToken: "pre-auth",
-          message: "Verify",
-        }),
+      post: vi.fn().mockResolvedValue({
+        requires2FA: true,
+        preAuthToken: "pre-auth",
+        message: "Verify",
+      }),
     };
     const instance = new AuthService(apiClient);
     await expect(

@@ -1,4 +1,4 @@
-import { Logger } from "../../core/services/Logger.js";
+﻿import { Logger } from "../../core/services/Logger.js";
 
 export class UIService {
   constructor(cartController) {
@@ -73,11 +73,23 @@ export class UIService {
 
   _initSearchSuggestion() {
     const suggestion = document.getElementById("search-suggestion");
+    const searchInput = document.getElementById("search-input");
+
     if (suggestion) {
-      document.addEventListener("click", (e) => {
-        if (!suggestion.contains(e.target) && e.target.id !== "search-input") {
-          suggestion.classList.add("hidden");
+      document.addEventListener("click", (event) => {
+        if (
+          suggestion.contains(event.target) ||
+          searchInput?.contains(event.target)
+        ) {
+          return;
         }
+
+        suggestion.classList.add("hidden");
+        searchInput?.setAttribute("aria-expanded", "false");
+        searchInput?.removeAttribute("aria-activedescendant");
+        suggestion.querySelectorAll('[role="option"]').forEach((option) => {
+          option.setAttribute("aria-selected", "false");
+        });
       });
     }
   }

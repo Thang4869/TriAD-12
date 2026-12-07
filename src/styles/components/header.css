@@ -47,6 +47,60 @@ body {
   }
 }
 
+/* Keep primary account and cart actions visibly identifiable and easy to tap. */
+#account-btn,
+#cart-icon-btn,
+#notification-btn,
+#mobile-cart-btn,
+#mobile-account-btn,
+#mobile-notification-btn {
+  display: inline-flex;
+  min-width: 2.6rem;
+  min-height: 2.6rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-brand-border);
+  border-radius: 9999px;
+  background: #fff;
+  color: var(--color-brand-dark);
+  transition: border-color .2s ease, background-color .2s ease, color .2s ease, box-shadow .2s ease;
+}
+
+#account-btn {
+  padding-inline: .75rem;
+}
+
+#account-btn:hover,
+#cart-icon-btn:hover,
+#notification-btn:hover,
+#mobile-cart-btn:hover,
+#mobile-account-btn:hover,
+#mobile-notification-btn:hover {
+  border-color: #b9c9f2;
+  background: #f7f9ff;
+  color: var(--color-brand-accent);
+  box-shadow: 0 3px 10px rgb(30 55 100 / 8%);
+}
+
+#account-btn:focus-visible,
+#cart-icon-btn:focus-visible,
+#notification-btn:focus-visible,
+#mobile-cart-btn:focus-visible,
+#mobile-account-btn:focus-visible,
+#mobile-notification-btn:focus-visible {
+  outline: 3px solid rgb(74 144 226 / 30%);
+  outline-offset: 2px;
+}
+
+#cart-icon-btn,
+#mobile-cart-btn {
+  position: relative;
+}
+
+#cart-badge {
+  pointer-events: none;
+}
+
 /* Navigation */
 nav a {
   position: relative;

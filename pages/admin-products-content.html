@@ -1,14 +1,14 @@
-<section class="py-16 bg-gray-50 min-h-screen">
+<section class="admin-workspace-page min-h-screen">
   <div class="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
-    <div class="grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
-      <aside class="h-fit rounded-3xl border border-slate-200 bg-white p-4 shadow-sm lg:sticky lg:top-28">
+    <div class="admin-workspace-layout grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
+      <aside class="admin-sidebar h-fit lg:sticky lg:top-28">
         <div class="px-3 pb-4">
           <p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand-accent">TriAD Workspace</p>
           <h2 class="mt-1 text-xl font-bold">Quản trị hệ thống</h2>
         </div>
-        <nav class="space-y-1" aria-label="Điều hướng quản trị">
+        <nav class="admin-sidebar-nav" aria-label="Điều hướng quản trị">
           <a href="./admin-dashboard.html" class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50"><i class="ph ph-squares-four text-lg"></i> Tổng quan</a>
-          <a href="./admin-products.html" class="flex items-center gap-3 rounded-xl bg-blue-50 px-3 py-3 text-sm font-semibold text-blue-700"><i class="ph ph-package text-lg"></i> Sản phẩm</a>
+          <a href="./admin-products.html" aria-current="page" class="is-active"><i class="ph ph-package text-lg"></i> Sản phẩm</a>
           <a href="./admin-management.html#orders" class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50"><i class="ph ph-receipt text-lg"></i> Đơn hàng</a>
           <a href="./admin-management.html#reviews" class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50"><i class="ph ph-star text-lg"></i> Đánh giá</a>
           <a href="./admin-management.html#audit-logs" class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50"><i class="ph ph-shield-check text-lg"></i> Nhật ký hoạt động</a>
@@ -16,9 +16,7 @@
       </aside>
       <main class="min-w-0">
     <!-- Header -->
-    <div
-      class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-    >
+    <div class="admin-page-header mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <span
           class="text-sm font-medium text-brand-accent tracking-widest uppercase"
@@ -32,13 +30,13 @@
       <div class="flex gap-3">
         <a
           href="./admin-dashboard.html"
-          class="px-5 py-2 border border-gray-300 rounded-full hover:bg-white transition-colors text-sm font-medium"
+          class="admin-button admin-button-secondary"
         >
           <i class="ph ph-arrow-left"></i> Về Dashboard
         </a>
         <button
           id="btn-add-product"
-          class="px-5 py-2 bg-black text-white rounded-full hover:bg-gray-800 transition-colors text-sm font-medium"
+          class="admin-button admin-button-primary"
         >
           <i class="ph ph-plus"></i> Thêm sản phẩm
         </button>
@@ -46,7 +44,7 @@
     </div>
 
     <!-- Bảng sản phẩm -->
-    <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+    <div class="admin-workspace-card admin-workspace-table overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
           <thead class="bg-gray-50 border-b border-gray-100">

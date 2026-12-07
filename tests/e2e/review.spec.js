@@ -23,7 +23,9 @@ test("should submit a review", async ({ page }) => {
   await page.fill("#review-email", "alice@example.com");
   await page.fill("#review-content", "Great product!");
 
-  await page.locator(".star-rating").nth(4).click();
+  const fifthStar = page.locator(".star-rating").nth(4);
+  await fifthStar.scrollIntoViewIfNeeded();
+  await fifthStar.click();
 
   await page.click('#review-form button[type="submit"]');
 

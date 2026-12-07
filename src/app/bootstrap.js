@@ -71,18 +71,22 @@ function getComponentsForPage(page) {
     {
       elementId: "cart-drawer-container",
       filePath: `${root}pages/cart-drawer.html`,
+      optional: true,
     },
     {
       elementId: "product-modal-container",
       filePath: `${root}pages/product-modal.html`,
+      optional: true,
     },
     {
       elementId: "checkout-modal-container",
       filePath: `${root}pages/checkout-modal.html`,
+      optional: true,
     },
     {
       elementId: "success-modal-container",
       filePath: `${root}pages/success-modal.html`,
+      optional: true,
     },
     {
       elementId: "auth-modal-container",
@@ -196,6 +200,15 @@ export async function bootstrap() {
     await authService.restoreCsrfToken();
     const currentPage = getCurrentPage();
     const components = getComponentsForPage(currentPage);
+
+    // Auth modal is shared by every page, including legacy page shells that
+    // do not declare its mount point in their HTML.
+    if (!document.getElementById("auth-modal-container")) {
+      const authModalContainer = document.createElement("div");
+      authModalContainer.id = "auth-modal-container";
+      document.body.append(authModalContainer);
+    }
+
     const results = await loadComponents(components);
     const failed = results.filter(({ success }) => !success);
 

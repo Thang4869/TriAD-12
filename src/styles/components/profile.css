@@ -106,29 +106,29 @@
 .profile-view aside > section:nth-child(2) a:hover {
   border-color: #e1e9ff;
 }
-.profile-view main > section h2 {
+.profile-view > div > div:last-child > section h2 {
   color: var(--profile-ink);
   letter-spacing: -.025em;
 }
-.profile-view main > section input {
+.profile-view > div > div:last-child > section input {
   min-height: 2.9rem;
 }
-.profile-view main > section input:focus-visible,
+.profile-view > div > div:last-child > section input:focus-visible,
 .profile-page__orders-link:focus-visible,
 .profile-view button:focus-visible,
 .profile-view a:focus-visible {
   outline: 3px solid rgb(82 120 223 / 28%);
   outline-offset: 3px;
 }
-.profile-view main > section button[type="submit"] {
+.profile-view > div > div:last-child > section button[type="submit"] {
   min-height: 2.85rem;
   box-shadow: 0 7px 16px rgb(23 32 51 / 12%);
 }
-.profile-view main > section button[type="submit"]:hover:not(:disabled) {
+.profile-view > div > div:last-child > section button[type="submit"]:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: 0 10px 20px rgb(23 32 51 / 16%);
 }
-.profile-view main > section:last-child .grid > div {
+.profile-view > div > div:last-child > section:nth-child(2) .grid > div {
   border: 1px solid #edf0f5;
   background: #f8faff;
 }
@@ -142,9 +142,70 @@
   .profile-view section,
   .profile-view aside > section { border-radius: 1.2rem !important; }
 }
+.profile-security-card {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgb(82 120 223 / 7%), transparent 38%),
+    #fff;
+}
+.profile-security-card > div:first-child {
+  align-items: center;
+}
+.profile-security-setup {
+  box-shadow: inset 3px 0 0 rgb(82 120 223 / 55%);
+}
+.profile-security-setup img {
+  border-radius: 1rem;
+}
+.profile-security-setup input[name="totp"] {
+  max-width: 20rem;
+  letter-spacing: .4em;
+}
+.profile-security-enabled {
+  box-shadow: inset 3px 0 0 rgb(16 185 129 / 55%);
+}
+.profile-security-card button:focus-visible,
+.profile-security-card input:focus-visible {
+  outline: 3px solid rgb(82 120 223 / 28%);
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .profile-security-card { padding: 1.25rem !important; }
+  .profile-security-card > div:first-child { align-items: flex-start; }
+}
 @media (prefers-reduced-motion: reduce) {
   .profile-page__orders-link,
   .profile-view * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
   .profile-page__orders-link:hover,
-  .profile-view main > section button[type="submit"]:hover { transform: none; }
+  .profile-view > div > div:last-child > section button[type="submit"]:hover { transform: none; }
+}
+
+/* Refined profile layout: consistent rhythm, restrained color and responsive security actions. */
+.profile-view { max-width: 76rem; margin-inline: auto; }
+.profile-view > div { gap: 1.35rem; }
+.profile-view aside,
+.profile-view > div > div:last-child { min-width: 0; }
+.profile-view aside > section,
+.profile-view > div > div:last-child > section { padding: clamp(1.1rem, 2.2vw, 1.8rem); }
+.profile-view aside > section:first-child { text-align: left; }
+.profile-view aside > section:first-child > div:first-child { width: 4.25rem; height: 4.25rem; border-radius: 1.2rem !important; }
+.profile-view aside > section:nth-child(2) a { min-height: 2.8rem; background: #f7f9fd; }
+.profile-view > div > div:last-child > section h2 { font-size: 1.12rem; }
+.profile-view > div > div:last-child > section p { line-height: 1.65; }
+.profile-view > div > div:last-child > section input { border-radius: .8rem; }
+.profile-security-card { border-color: #e2e9f4 !important; background: linear-gradient(145deg,#fff 0%,#fbfcff 100%); }
+.profile-security-card > div:first-child { flex-wrap: wrap; }
+.profile-security-enabled { align-items: center; flex-wrap: wrap; border-color: #d8eee2 !important; background: #f1faf5 !important; }
+.profile-security-enabled > div { flex: 1 1 15rem; }
+.profile-security-disable-form { box-shadow: inset 3px 0 0 rgb(225 72 72 / 45%); }
+.profile-security-disable-form input { min-height: 2.8rem; letter-spacing: .35em; }
+.profile-security-disable:focus-visible,
+.profile-security-disable-form button:focus-visible { outline: 3px solid rgb(225 72 72 / 22%); outline-offset: 3px; }
+@media (max-width: 640px) {
+  .profile-view > div { gap: 1rem; }
+  .profile-view aside > section,
+  .profile-view > div > div:last-child > section { padding: 1.1rem; }
+  .profile-security-enabled { align-items: flex-start; }
+  .profile-security-disable { width: 100%; }
 }

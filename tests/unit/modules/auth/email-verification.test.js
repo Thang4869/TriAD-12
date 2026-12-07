@@ -17,6 +17,7 @@ describe("email verification page", () => {
     window.history.replaceState(null, "", "/verify-email");
     service = {
       verifyEmail: vi.fn().mockResolvedValue({ user: { id: "verified-user" } }),
+      verifyTOTP: vi.fn().mockResolvedValue({ user: { id: "verified-user" } }),
       resendVerification: vi.fn().mockResolvedValue({}),
     };
     status = document.getElementById("verification-status");
@@ -56,6 +57,41 @@ describe("email verification page", () => {
       document.querySelector('a[href="/pages/products.html"]'),
     ).not.toBeNull();
     expect(page).toContain('name="referrer" content="no-referrer"');
+  });
+
+  it("completes the email verification challenge with a TOTP code", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/verify-email?token=verification-token",
+    );
+    service.verifyEmail.mockResolvedValue({
+      requires2FA: true,
+      preAuthToken: "pre-auth-token",
+    });
+
+    await initializeEmailVerification(service);
+
+    const totpForm = document.getElementById("verification-totp-form");
+    const totpCode = document.getElementById("verification-totp-code");
+    const totpSubmit = document.getElementById("verification-totp-submit");
+
+    expect(form.hidden).toBe(true);
+    expect(totpForm.hidden).toBe(false);
+    expect(status.dataset.state).toBe("pending");
+
+    totpCode.value = "123456";
+    totpForm.dispatchEvent(
+      new Event("submit", { bubbles: true, cancelable: true }),
+    );
+
+    await vi.waitFor(() => expect(status.dataset.state).toBe("success"));
+    expect(service.verifyTOTP).toHaveBeenCalledExactlyOnceWith(
+      "pre-auth-token",
+      "123456",
+    );
+    expect(totpForm.hidden).toBe(true);
+    expect(totpSubmit.disabled).toBe(false);
   });
 
   it.each(["?token=", "?token=%20", "?token=first&token=second"])(

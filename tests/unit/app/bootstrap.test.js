@@ -231,6 +231,28 @@ describe("bootstrap", () => {
     );
   });
 
+  it("creates the shared auth modal mount point on pages that omit it", async () => {
+    Object.defineProperty(window, "location", {
+      value: { pathname: "/pages/contact.html" },
+      writable: true,
+      configurable: true,
+    });
+
+    expect(document.getElementById("auth-modal-container")).toBeNull();
+
+    await bootstrap();
+
+    expect(document.getElementById("auth-modal-container")).not.toBeNull();
+    expect(loadComponentsMock).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({
+          elementId: "auth-modal-container",
+          filePath: "../pages/auth-modal.html",
+        }),
+      ]),
+    );
+  });
+
   it("should handle index.html pathname correctly", async () => {
     Object.defineProperty(window, "location", {
       value: { pathname: "/index.html" },
