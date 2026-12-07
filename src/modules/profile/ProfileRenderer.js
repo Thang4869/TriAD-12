@@ -12,9 +12,41 @@ function formatDate(value) {
   return new Intl.DateTimeFormat("vi-VN", { dateStyle: "long" }).format(date);
 }
 
+function createOtpField({ name, label, className = "" }) {
+  const wrapper = element("div", `auth-otp-control profile-otp-field ${className}`.trim());
+  wrapper.setAttribute("aria-label", label);
+  const cells = element("div", "auth-otp-cells");
+  cells.setAttribute("aria-hidden", "true");
+  for (let index = 0; index < 6; index += 1) {
+    cells.append(element("span"));
+  }
+
+  const input = element("input", "auth-otp-input");
+  Object.assign(input, {
+    name,
+    type: "text",
+    inputMode: "numeric",
+    autocomplete: "one-time-code",
+    pattern: "[0-9]{6}",
+    maxLength: 6,
+    required: true,
+  });
+  input.setAttribute("aria-label", label);
+  input.addEventListener("input", () => {
+    input.value = input.value.replace(/\D/g, "").slice(0, 6);
+    cells.querySelectorAll("span").forEach((cell, index) => {
+      cell.textContent = input.value[index] || "";
+    });
+  });
+
+  wrapper.append(cells, input);
+  return { wrapper, input };
+}
+
 export class ProfileRenderer {
-  constructor(container = document.getElementById("profile-view")) {
+  constructor(container = document.getElementById("profile-content")) {
     this.container = container;
+    this.container?.classList.add("profile-view");
   }
 
   setBusy(busy) {
@@ -62,7 +94,7 @@ export class ProfileRenderer {
     this.container.replaceChildren(panel);
   }
 
-  renderProfile(profile, onSave) {
+  renderProfile(profile, onSave, twoFactorActions = {}) {
     if (!this.container) return;
     this.setBusy(false);
     const firstName = profile.firstName || "";
@@ -149,7 +181,7 @@ export class ProfileRenderer {
       feedback.textContent = "Đang lưu thay đổi...";
       try {
         const updated = await onSave(data);
-        this.renderProfile(updated, onSave);
+        this.renderProfile(updated, onSave, twoFactorActions);
         window.toast?.success("Đã cập nhật", "Thông tin hồ sơ đã được lưu.");
       } catch (error) {
         feedback.className = "text-sm text-red-600";
@@ -167,7 +199,6 @@ export class ProfileRenderer {
     const details = element("div", "mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2");
     [
       ["Trạng thái email", profile.isVerified ? "Đã xác minh" : "Chưa xác minh"],
-      ["Xác thực hai lớp", profile.is2FAEnabled ? "Đang bật" : "Chưa bật"],
       ["Ngày tham gia", formatDate(profile.createdAt)],
       ["Vai trò", profile.role === "ADMIN" ? "Quản trị viên" : "Khách hàng"],
     ].forEach(([label, value]) => {
@@ -176,7 +207,199 @@ export class ProfileRenderer {
       details.append(item);
     });
     accountCard.append(details);
-    main.append(formCard, accountCard);
+
+    const securityCard = element("section", "profile-security-card rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8");
+    const securityHeader = element("div", "flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between");
+    const securityIntro = element("div", "flex items-start gap-4");
+    const securityIcon = element("span", "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-2xl text-blue-700");
+    securityIcon.innerHTML = '<i class="ph ph-shield-check" aria-hidden="true"></i>';
+    const securityCopy = element("div");
+    securityIntro.append(securityIcon, securityCopy);
+    securityCopy.append(
+      element("h2", "text-lg font-semibold text-slate-900", "Bảo mật tài khoản"),
+      element("p", "mt-1 max-w-xl text-sm leading-6 text-slate-500", "Tăng cường bảo vệ tài khoản bằng mã xác thực dùng một lần từ ứng dụng trên điện thoại."),
+    );
+    const securityStatus = element("span", profile.is2FAEnabled
+      ? "inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700"
+      : "inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700",
+      profile.is2FAEnabled ? "Đang bật" : "Chưa bật");
+    const statusDot = element("span", profile.is2FAEnabled
+      ? "h-2 w-2 rounded-full bg-emerald-500"
+      : "h-2 w-2 rounded-full bg-amber-500");
+    securityStatus.prepend(statusDot);
+    securityHeader.append(securityIntro, securityStatus);
+    securityCard.append(securityHeader);
+
+    if (!profile.is2FAEnabled && typeof twoFactorActions.onEnableTwoFactor === "function") {
+      const setup = element("div", "profile-security-setup mt-6 rounded-2xl border border-blue-100 bg-blue-50/60 p-5 sm:p-6");
+      setup.append(
+        element("h3", "text-sm font-semibold text-slate-900", "Bảo vệ tài khoản bằng xác thực hai lớp"),
+        element("p", "mt-1 text-sm leading-6 text-slate-600", "Dùng Google Authenticator, Microsoft Authenticator hoặc ứng dụng TOTP tương thích để tạo mã đăng nhập."),
+      );
+
+      const setupFeedback = element("p", "mt-3 hidden text-sm");
+      const setupButton = element("button", "mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60", "Thiết lập 2FA");
+      setupButton.type = "button";
+      setup.append(setupButton, setupFeedback);
+
+      setupButton.addEventListener("click", async () => {
+        setupButton.disabled = true;
+        setupButton.textContent = "Đang tạo thông tin thiết lập...";
+        setupFeedback.className = "mt-3 text-sm text-slate-600";
+        setupFeedback.textContent = "Đang khởi tạo khóa xác thực an toàn...";
+
+        try {
+          const result = await twoFactorActions.onEnableTwoFactor();
+          if (!result?.secret || !result?.otpauthUrl) {
+            throw new Error("Máy chủ không trả về thông tin thiết lập 2FA hợp lệ.");
+          }
+
+          const instructions = element("div", "mt-4 space-y-3");
+          const qrPanel = element("div", "flex flex-col items-center gap-2 rounded-xl border border-slate-200 bg-white p-4");
+          const qrImage = element("img", "h-52 w-52 object-contain");
+          qrImage.alt = "Mã QR thiết lập xác thực hai lớp";
+          try {
+            const { createTotpQrDataUrl } = await import("./TwoFactorQrCode.js");
+            qrImage.src = await createTotpQrDataUrl(result.otpauthUrl);
+            qrPanel.append(qrImage);
+          } catch {
+            qrPanel.append(element("p", "text-sm text-slate-600", "Không tải được bộ tạo QR. Bạn vẫn có thể nhập khóa thiết lập thủ công bên dưới."));
+          }
+          qrPanel.append(element("p", "text-xs text-slate-500", "Quét mã bằng ứng dụng xác thực trên điện thoại."));
+          instructions.append(qrPanel);
+
+          const secretPanel = element("div", "rounded-xl border border-slate-200 bg-white p-4");
+          secretPanel.append(
+            element("p", "text-xs font-semibold uppercase tracking-wide text-slate-500", "Khóa thiết lập thủ công"),
+            element("p", "mt-2 break-all font-mono text-sm font-semibold tracking-wider text-slate-900", result.secret),
+            element("p", "mt-2 text-xs leading-5 text-amber-700", "Không chia sẻ khóa này. TriAD sẽ không yêu cầu bạn gửi mã xác thực qua email hoặc tin nhắn."),
+          );
+          instructions.append(secretPanel);
+
+          const verifyForm = element("form", "space-y-3 rounded-xl border border-slate-200 bg-white p-4");
+          const codeLabel = element("label", "block text-sm font-medium text-slate-700", "Nhập mã 6 chữ số từ ứng dụng");
+          const { wrapper: codeField, input: codeInput } = createOtpField({
+            name: "totp",
+            label: "Mã xác thực 6 chữ số",
+          });
+          codeLabel.append(codeField);
+          const verifyButton = element("button", "inline-flex min-h-11 w-full items-center justify-center rounded-full bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60", "Xác nhận và bật 2FA");
+          verifyButton.type = "submit";
+          const verifyFeedback = element("p", "hidden text-sm");
+          verifyForm.append(codeLabel, verifyButton, verifyFeedback);
+          verifyForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const token = codeInput.value.trim();
+            if (!/^\d{6}$/.test(token)) {
+              verifyFeedback.className = "text-sm text-red-600";
+              verifyFeedback.textContent = "Vui lòng nhập đúng mã gồm 6 chữ số.";
+              return;
+            }
+
+            verifyButton.disabled = true;
+            verifyFeedback.className = "text-sm text-slate-500";
+            verifyFeedback.textContent = "Đang xác minh mã...";
+            try {
+              await twoFactorActions.onVerifyTwoFactor?.(token);
+            } catch (error) {
+              verifyFeedback.className = "text-sm text-red-600";
+              verifyFeedback.textContent = error?.message || "Không thể xác minh mã. Vui lòng thử lại.";
+              verifyButton.disabled = false;
+            }
+          });
+          instructions.append(verifyForm);
+          setup.append(instructions);
+          setupFeedback.className = "mt-3 text-sm text-green-700";
+          setupFeedback.textContent = "Đã tạo khóa. Hãy liên kết ứng dụng xác thực và xác minh mã để hoàn tất.";
+          setupButton.remove();
+        } catch (error) {
+          setupFeedback.className = "mt-3 text-sm text-red-600";
+          setupFeedback.textContent = error?.message || "Không thể khởi tạo 2FA. Vui lòng thử lại.";
+          setupButton.disabled = false;
+          setupButton.textContent = "Thử thiết lập lại";
+        }
+      });
+
+      securityCard.append(setup);
+    } else if (profile.is2FAEnabled) {
+      const enabled = element("div", "profile-security-enabled mt-6 flex items-start gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 p-5");
+      const enabledIcon = element("span", "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-xl text-emerald-700");
+      enabledIcon.innerHTML = '<i class="ph ph-check-circle" aria-hidden="true"></i>';
+      const enabledCopy = element("div");
+      enabledCopy.append(
+        element("p", "text-sm font-semibold text-emerald-900", "Xác thực hai lớp đang hoạt động"),
+        element("p", "mt-1 text-sm leading-6 text-emerald-800", "Tài khoản sẽ yêu cầu mã từ ứng dụng xác thực mỗi khi đăng nhập bằng mật khẩu."),
+      );
+      enabled.append(enabledIcon, enabledCopy);
+      const disableButton = element("button", "profile-security-disable mt-1 inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 transition hover:border-rose-300 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60", "Tắt 2FA");
+      disableButton.type = "button";
+      enabled.append(disableButton);
+
+      const disableForm = element("form", "profile-security-disable-form hidden");
+      const disableHeading = element("div", "profile-disable-heading");
+      const disableIcon = element("span", "profile-disable-icon");
+      disableIcon.innerHTML = '<i class="ph ph-shield-warning" aria-hidden="true"></i>';
+      const disableCopy = element("div");
+      disableCopy.append(
+        element("p", "profile-disable-title", "Xác nhận tắt xác thực hai lớp"),
+        element("p", "profile-disable-description", "Nhập mã 6 chữ số hiện tại từ ứng dụng xác thực. Khóa 2FA đã liên kết sẽ bị xóa sau khi xác minh thành công."),
+      );
+      disableHeading.append(disableIcon, disableCopy);
+      disableForm.append(disableHeading);
+      const disableLabel = element("label", "profile-otp-label", "Mã xác thực hiện tại");
+      const { wrapper: disableField, input: disableInput } = createOtpField({
+        name: "disable-totp",
+        label: "Mã xác thực gồm sáu chữ số để tắt xác thực hai lớp",
+      });
+      disableLabel.append(disableField);
+      disableForm.append(disableLabel);
+      const disableFeedback = element("p", "hidden text-sm");
+      disableFeedback.id = "disable-2fa-feedback";
+      const disableActions = element("div", "profile-disable-actions");
+      const confirmDisable = element("button", "profile-disable-confirm inline-flex min-h-11 items-center justify-center px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60", "Xác nhận tắt 2FA");
+      confirmDisable.type = "submit";
+      const cancelDisable = element("button", "profile-disable-cancel inline-flex min-h-11 items-center justify-center px-5 py-3 text-sm font-semibold", "Hủy");
+      cancelDisable.type = "button";
+      cancelDisable.addEventListener("click", () => {
+        disableForm.classList.add("hidden");
+        disableInput.value = "";
+        disableInput.dispatchEvent(new Event("input"));
+        disableFeedback.className = "hidden text-sm";
+      });
+      disableActions.append(confirmDisable, cancelDisable);
+      disableForm.append(disableFeedback, disableActions);
+      disableButton.addEventListener("click", () => {
+        disableForm.classList.toggle("hidden");
+        if (!disableForm.classList.contains("hidden")) disableInput.focus();
+      });
+      disableForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const token = disableInput.value.trim();
+        if (!/^\d{6}$/.test(token)) {
+          disableFeedback.className = "text-sm text-rose-700";
+          disableFeedback.textContent = "Vui lòng nhập đúng mã gồm 6 chữ số.";
+          return;
+        }
+        confirmDisable.disabled = true;
+        disableButton.disabled = true;
+        disableFeedback.className = "text-sm text-slate-600";
+        disableFeedback.textContent = "Đang xác minh và tắt 2FA...";
+        try {
+          await twoFactorActions.onDisableTwoFactor?.(token);
+          window.toast?.success("Đã tắt 2FA", "Xác thực hai lớp đã được tắt.");
+        } catch (error) {
+          disableFeedback.className = "text-sm text-rose-700";
+          disableFeedback.textContent = error?.status === 429
+            ? "Bạn đã thử quá nhiều lần. Hãy đợi hết thời gian giới hạn rồi thử lại để bảo vệ tài khoản."
+            : error?.message || "Không thể tắt 2FA. Vui lòng thử lại.";
+          confirmDisable.disabled = false;
+          disableButton.disabled = false;
+        }
+      });
+      securityCard.append(enabled, disableForm);
+    }
+
+    main.append(formCard, accountCard, securityCard);
     layout.append(sidebar, main);
     this.container.replaceChildren(layout);
   }

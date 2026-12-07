@@ -10,12 +10,12 @@ export class ProfileController {
     this.service = service;
     this.renderer = renderer;
     eventBus.on(EVENTS.AUTH_LOGIN, () => {
-      if (document.getElementById("profile-view")) void this.init();
+      if (document.getElementById("profile-content")) void this.init();
     });
   }
 
   async init() {
-    if (!document.getElementById("profile-view")) return;
+    if (!document.getElementById("profile-content")) return;
     if (!authService.isAuthenticated) {
       this.renderer.renderLoginRequired(() => {
         window.authController?.open("login", () => void this.init());
@@ -26,7 +26,21 @@ export class ProfileController {
     this.renderer.renderLoading();
     try {
       const profile = await this.service.getProfile();
-      this.renderer.renderProfile(profile, (data) => this.service.updateProfile(data));
+      this.renderer.renderProfile(
+        profile,
+        (data) => this.service.updateProfile(data),
+        {
+          onEnableTwoFactor: () => this.service.enableTwoFactor(),
+          onVerifyTwoFactor: async (token) => {
+            await this.service.verifyTwoFactor(token);
+            await this.init();
+          },
+          onDisableTwoFactor: async (token) => {
+            await this.service.disableTwoFactor(token);
+            await this.init();
+          },
+        },
+      );
     } catch (error) {
       const message = error instanceof ApiError && error.status === 401
         ? "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."

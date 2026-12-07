@@ -48,7 +48,12 @@ const renderAuthDom = () => {
       <button id="auth-submit-btn"></button>
     </form>
     <form id="auth-totp-form" class="hidden">
-      <input id="auth-totp-code" value="123456">
+      <div id="auth-totp-control" class="auth-otp-control">
+        <div class="auth-otp-cells" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <input id="auth-totp-code" value="123456">
+      </div>
       <button id="auth-totp-submit"></button>
       <button id="auth-totp-back" type="button"></button>
     </form>
@@ -308,6 +313,19 @@ describe("AuthController", () => {
     );
     expect(controller._preAuthToken).toBe("pre-auth");
     expect(document.getElementById("auth-submit-btn").disabled).toBe(false);
+  });
+
+  it("sanitizes TOTP input and mirrors the six digits into the visual cells", () => {
+    const input = document.getElementById("auth-totp-code");
+    input.value = "12a34-56";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+
+    expect(input.value).toBe("123456");
+    expect(
+      Array.from(document.querySelectorAll("#auth-totp-control .auth-otp-cells span"))
+        .map((cell) => cell.textContent)
+        .join(""),
+    ).toBe("123456");
   });
 
   it("completes login after a valid TOTP challenge", async () => {

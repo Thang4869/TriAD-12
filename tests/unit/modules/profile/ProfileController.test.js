@@ -20,7 +20,7 @@ describe("ProfileController", () => {
 
   beforeEach(() => {
     authState.isAuthenticated = true;
-    document.body.innerHTML = '<div id="profile-view"></div>';
+    document.body.innerHTML = '<div id="profile-content"></div>';
     service = {
       getProfile: vi.fn().mockResolvedValue({ id: "user-1", firstName: "An" }),
       updateProfile: vi.fn(),
@@ -31,6 +31,12 @@ describe("ProfileController", () => {
       renderError: vi.fn(),
       renderLoginRequired: vi.fn(),
     };
+    service.enableTwoFactor = vi.fn().mockResolvedValue({
+      otpauthUrl: "otpauth://totp/TriAD:user@example.com",
+      secret: "JBSWY3DPEHPK3PXP",
+    });
+    service.verifyTwoFactor = vi.fn().mockResolvedValue({ enabled: true });
+    service.disableTwoFactor = vi.fn().mockResolvedValue({ enabled: false });
   });
 
   afterEach(() => {
@@ -86,10 +92,26 @@ describe("ProfileController", () => {
     await controller.init();
 
     expect(renderer.renderLoading).toHaveBeenCalledOnce();
-    expect(renderer.renderProfile).toHaveBeenCalledWith(profile, expect.any(Function));
-    const onSave = renderer.renderProfile.mock.calls[0][1];
+    expect(renderer.renderProfile).toHaveBeenCalledWith(
+      profile,
+      expect.any(Function),
+      {
+        onEnableTwoFactor: expect.any(Function),
+        onVerifyTwoFactor: expect.any(Function),
+        onDisableTwoFactor: expect.any(Function),
+      },
+    );
+    const [, onSave, twoFactorActions] = renderer.renderProfile.mock.calls[0];
     await onSave({ firstName: "Binh" });
     expect(service.updateProfile).toHaveBeenCalledWith({ firstName: "Binh" });
+    await expect(twoFactorActions.onEnableTwoFactor()).resolves.toMatchObject({
+      secret: "JBSWY3DPEHPK3PXP",
+    });
+    await twoFactorActions.onVerifyTwoFactor("123456");
+    expect(service.verifyTwoFactor).toHaveBeenCalledExactlyOnceWith("123456");
+    await twoFactorActions.onDisableTwoFactor("654321");
+    expect(service.disableTwoFactor).toHaveBeenCalledExactlyOnceWith("654321");
+    expect(service.getProfile).toHaveBeenCalledTimes(3);
   });
 
   it("shows a session-expired message for API 401", async () => {

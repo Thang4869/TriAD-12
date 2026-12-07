@@ -88,6 +88,13 @@ export class AuthController {
       this._resetTOTPChallenge();
     });
 
+    const totpInput = document.getElementById("auth-totp-code");
+    totpInput?.addEventListener("input", () => {
+      const normalized = totpInput.value.replace(/\D/g, "").slice(0, 6);
+      if (totpInput.value !== normalized) totpInput.value = normalized;
+      this._syncTotpCells();
+    });
+
     document
       .getElementById("mobile-account-btn")
       ?.addEventListener("click", () => {
@@ -224,6 +231,7 @@ export class AuthController {
     document.getElementById("auth-totp-form")?.classList.remove("hidden");
     const title = document.getElementById("auth-modal-title");
     if (title) title.textContent = "Xác minh hai bước";
+    this._syncTotpCells();
     document.getElementById("auth-totp-code")?.focus();
     this._showInfo("Nhập mã 6 chữ số từ ứng dụng xác thực của bạn.");
   }
@@ -233,6 +241,7 @@ export class AuthController {
     const form = document.getElementById("auth-totp-form");
     form?.classList.add("hidden");
     form?.reset();
+    this._syncTotpCells();
     document.getElementById("auth-form")?.classList.remove("hidden");
     document
       .getElementById("auth-switch-container")
@@ -241,6 +250,15 @@ export class AuthController {
       document.getElementById("auth-modal-title").textContent =
         this.mode === "register" ? "Tạo tài khoản" : "Đăng nhập";
     }
+  }
+
+  _syncTotpCells() {
+    const input = document.getElementById("auth-totp-code");
+    const cells = document.querySelectorAll("#auth-totp-control .auth-otp-cells span");
+    if (!input || cells.length === 0) return;
+    cells.forEach((cell, index) => {
+      cell.textContent = input.value[index] || "";
+    });
   }
 
   async handleTOTPSubmit(event) {

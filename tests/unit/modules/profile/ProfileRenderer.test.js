@@ -1,4 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../../../../src/modules/profile/TwoFactorQrCode.js", () => ({
+  createTotpQrDataUrl: vi.fn().mockResolvedValue("data:image/png;base64,qr"),
+}));
+
 import { ProfileRenderer } from "../../../../src/modules/profile/ProfileRenderer.js";
 
 describe("ProfileRenderer", () => {
@@ -6,9 +11,16 @@ describe("ProfileRenderer", () => {
   let renderer;
 
   beforeEach(() => {
-    document.body.innerHTML = '<div id="profile-view" aria-busy="false"></div>';
-    container = document.getElementById("profile-view");
+    document.body.innerHTML = '<div id="profile-content" aria-busy="false"></div>';
+    container = document.getElementById("profile-content");
     renderer = new ProfileRenderer(container);
+  });
+
+  it("uses the profile page mount point by default and enables profile styling", () => {
+    const defaultRenderer = new ProfileRenderer();
+
+    expect(defaultRenderer.container).toBe(container);
+    expect(container.classList.contains("profile-view")).toBe(true);
   });
 
   it("renders an accessible loading state", () => {
@@ -78,10 +90,85 @@ describe("ProfileRenderer", () => {
     expect(container.textContent).toContain("Thành viên");
   });
 
+  it("sets up a TOTP authenticator and verifies the code before enabling 2FA", async () => {
+    const onEnableTwoFactor = vi.fn().mockResolvedValue({
+      otpauthUrl: "otpauth://totp/TriAD:user@example.com",
+      secret: "JBSWY3DPEHPK3PXP",
+    });
+    const onVerifyTwoFactor = vi.fn().mockResolvedValue();
+    renderer.renderProfile(
+      { email: "user@example.com", is2FAEnabled: false },
+      vi.fn(),
+      { onEnableTwoFactor, onVerifyTwoFactor },
+    );
+
+    const securityCard = container.querySelector(".profile-security-card");
+    const setupButton = Array.from(securityCard.querySelectorAll("button"))
+      .find((button) => button.textContent === "Thiết lập 2FA");
+    expect(setupButton).toBeTruthy();
+    setupButton.click();
+
+    await vi.waitFor(() => {
+      expect(onEnableTwoFactor).toHaveBeenCalledOnce();
+      expect(securityCard.querySelector("img[alt='Mã QR thiết lập xác thực hai lớp']")).toBeTruthy();
+    });
+    expect(securityCard.textContent).toContain("JBSWY3DPEHPK3PXP");
+
+    const form = securityCard.querySelector("form");
+    const otpInput = form.querySelector("input");
+    otpInput.value = "12a3456";
+    otpInput.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(otpInput.value).toBe("123456");
+    expect(
+      Array.from(form.querySelectorAll(".auth-otp-cells span"))
+        .map((cell) => cell.textContent)
+        .join(""),
+    ).toBe("123456");
+    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+
+    await vi.waitFor(() => {
+      expect(onVerifyTwoFactor).toHaveBeenCalledExactlyOnceWith("123456");
+    });
+  });
+
+  it("requires a valid six-digit code before disabling 2FA", async () => {
+    const onDisableTwoFactor = vi.fn().mockResolvedValue();
+    renderer.renderProfile(
+      { email: "user@example.com", is2FAEnabled: true },
+      vi.fn(),
+      { onDisableTwoFactor },
+    );
+
+    const disableButton = Array.from(container.querySelectorAll("button"))
+      .find((button) => button.textContent === "Tắt 2FA");
+    disableButton.click();
+
+    const form = container.querySelector(".profile-security-disable-form");
+    const input = form.querySelector("input");
+    input.value = "12a3456";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(input.value).toBe("123456");
+    expect(
+      Array.from(form.querySelectorAll(".auth-otp-cells span"))
+        .map((cell) => cell.textContent)
+        .join(""),
+    ).toBe("123456");
+
+    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => {
+      expect(onDisableTwoFactor).toHaveBeenCalledExactlyOnceWith("123456");
+    });
+  });
+
   it("submits edited fields and rerenders the updated profile", async () => {
     const updated = { firstName: "Binh", lastName: "Tran", email: "binh@example.com" };
     const onSave = vi.fn().mockResolvedValue(updated);
-    renderer.renderProfile({ firstName: "An", lastName: "Nguyen" }, onSave);
+    const onEnableTwoFactor = vi.fn();
+    renderer.renderProfile(
+      { firstName: "An", lastName: "Nguyen", is2FAEnabled: false },
+      onSave,
+      { onEnableTwoFactor },
+    );
 
     const form = container.querySelector("form");
     form.querySelector('[name="firstName"]').value = "Binh";
@@ -96,6 +183,12 @@ describe("ProfileRenderer", () => {
       phone: "0911111111",
     });
     expect(container.textContent).toContain("Binh Tran");
+    const setupButton = Array.from(container.querySelectorAll("button"))
+      .find((button) => button.textContent === "Thiết lập 2FA");
+    expect(setupButton).toBeTruthy();
+
+    setupButton.click();
+    await vi.waitFor(() => expect(onEnableTwoFactor).toHaveBeenCalledOnce());
   });
 
   it("shows save errors and re-enables the submit button", async () => {

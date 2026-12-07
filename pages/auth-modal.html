@@ -4,11 +4,15 @@
   class="fixed inset-0 bg-black/50 z-[70] hidden opacity-0 transition-opacity duration-300 flex items-center justify-center p-4"
 >
   <div
-    class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-8 transform scale-95 transition-transform duration-300"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="auth-modal-title"
+    tabindex="-1"
+    class="auth-dialog bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 sm:p-8 transform scale-95 transition-transform duration-300"
   >
     <div class="flex justify-between items-center mb-6">
       <h2 id="auth-modal-title" class="text-2xl font-bold">Đăng nhập</h2>
-      <button id="close-auth-btn" class="text-gray-400 hover:text-black">
+      <button id="close-auth-btn" type="button" aria-label="Close sign in dialog" class="text-gray-400 hover:text-black">
         <i class="ph ph-x text-2xl"></i>
       </button>
     </div>
@@ -20,12 +24,14 @@
         <div class="grid grid-cols-2 gap-3">
           <input
             id="auth-first-name"
+            aria-label="First name"
             type="text"
             placeholder="Họ"
             class="border rounded-xl px-4 py-3 w-full focus:outline-none focus:border-brand-accent"
           />
           <input
             id="auth-last-name"
+            aria-label="Last name"
             type="text"
             placeholder="Tên"
             class="border rounded-xl px-4 py-3 w-full focus:outline-none focus:border-brand-accent"
@@ -33,6 +39,7 @@
         </div>
         <input
           id="auth-phone"
+            aria-label="Phone number"
           type="tel"
           placeholder="Số điện thoại"
           class="border rounded-xl px-4 py-3 w-full focus:outline-none focus:border-brand-accent"
@@ -41,6 +48,7 @@
 
       <input
         id="auth-email"
+            aria-label="Email"
         type="email"
         required
         placeholder="Email"
@@ -48,6 +56,7 @@
       />
       <input
         id="auth-password"
+            aria-label="Password"
         type="password"
         required
         minlength="6"
@@ -64,46 +73,59 @@
       </button>
     </form>
 
-    <form id="auth-totp-form" class="hidden space-y-4">
-      <label for="auth-totp-code" class="block text-sm font-medium">
+    <form id="auth-totp-form" class="auth-totp-form hidden space-y-5" aria-label="Xác minh hai bước">
+      <div class="rounded-2xl border border-blue-100 bg-blue-50/70 p-4">
+        <div class="flex items-center gap-3">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-blue-700">
+            <i class="ph ph-shield-check text-xl" aria-hidden="true"></i>
+          </span>
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Tài khoản được bảo vệ</p>
+            <p class="mt-1 text-xs leading-5 text-slate-600">Mở ứng dụng xác thực đã liên kết để lấy mã hiện tại.</p>
+          </div>
+        </div>
+      </div>
+      <label for="auth-totp-code" class="auth-otp-label">
         Mã xác thực 6 chữ số
       </label>
-      <input
-        id="auth-totp-code"
-        type="text"
-        inputmode="numeric"
-        autocomplete="one-time-code"
-        pattern="[0-9]{6}"
-        minlength="6"
-        maxlength="6"
-        required
-        aria-describedby="auth-totp-help"
-        placeholder="123456"
-        class="border rounded-xl px-4 py-3 w-full tracking-widest text-center"
-      />
-      <p id="auth-totp-help" class="text-sm text-gray-500">
-        Mở ứng dụng xác thực đã liên kết với tài khoản để lấy mã hiện tại.
+      <div id="auth-totp-control" class="auth-otp-control" aria-label="Mã xác thực gồm sáu chữ số">
+        <div class="auth-otp-cells" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <input
+          id="auth-totp-code"
+          class="auth-otp-input"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          pattern="[0-9]{6}"
+          minlength="6"
+          maxlength="6"
+          required
+          aria-describedby="auth-totp-help"
+          aria-label="Mã xác thực 6 chữ số"
+        />
+      </div>
+      <p id="auth-totp-help" class="auth-otp-help text-xs leading-5 text-slate-500">
+        Mã được làm mới định kỳ. Không chia sẻ mã xác thực với bất kỳ ai.
       </p>
       <button
         id="auth-totp-submit"
         type="submit"
-        class="w-full bg-black text-white py-3 rounded-full font-semibold disabled:opacity-50"
+        class="w-full rounded-full bg-slate-900 py-3.5 font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
       >
         Xác minh và đăng nhập
       </button>
       <button
         id="auth-totp-back"
         type="button"
-        class="w-full py-2 text-sm text-gray-600 hover:underline"
+        class="w-full rounded-full py-2.5 text-sm font-medium text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
       >
         Quay lại đăng nhập
       </button>
     </form>
 
-    <p
-      id="auth-switch-container"
-      class="text-center text-sm text-gray-500 mt-4"
-    >
+    <p id="auth-switch-container" class="text-center text-sm text-gray-500 mt-4">
       <span id="auth-switch-text">Chưa có tài khoản?</span>
       <a
         href="#"
