@@ -5,6 +5,24 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  cursor: default;
+}
+
+/* Keep pointer feedback only on interactive controls. */
+a,
+a *,
+button:not(:disabled),
+button:not(:disabled) *,
+[role="button"],
+[role="button"] *,
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+label[for],
+summary,
+.slider-thumb,
+.slider-thumb * {
+  cursor: pointer;
 }
 
 html {
@@ -38,7 +56,6 @@ a {
 
 @layer base {
   button {
-    cursor: pointer;
     border: none;
     background: none;
     font-family: inherit;
