@@ -67,6 +67,20 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
     rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("/src/modules/admin/") || id.includes("/src/modules/support/")) {
+            return "admin-support";
+          }
+          if (
+            id.includes("/src/modules/auth/") ||
+            id.includes("/src/app/services/ScrollRevealService.js") ||
+            id.includes("/src/app/HeaderService.js")
+          ) {
+            return "app-services";
+          }
+        },
+      },
       input: {
         main: resolve(import.meta.dirname, "index.html"),
         verifyEmail: resolve(import.meta.dirname, "verify-email.html"),
