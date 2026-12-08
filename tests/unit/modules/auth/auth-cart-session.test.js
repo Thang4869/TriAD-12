@@ -72,6 +72,26 @@ describe("real authentication events and cart isolation", () => {
     );
   });
 
+  it("restores the user identity after a successful OAuth callback", async () => {
+    authService.api.get = vi.fn().mockResolvedValue({
+      csrfToken: "oauth-csrf",
+      user: {
+        id: "oauth-user",
+        email: "oauth@example.com",
+        role: "USER",
+      },
+    });
+
+    const user = await authService.restoreOAuthSession();
+
+    expect(authService.api.get).toHaveBeenCalledWith("/auth/csrf");
+    expect(user.id).toBe("oauth-user");
+    expect(authService.getCurrentUser()).toEqual(user);
+    expect(document.querySelector("#account-btn-label").textContent).toBe(
+      "oauth@example.com",
+    );
+  });
+
   it("expires the visible identity after a rejected write without retrying or deleting the server cart", async () => {
     await authService.login("fixture@example.invalid", "fixture");
     await Promise.resolve();

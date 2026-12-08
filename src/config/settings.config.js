@@ -21,6 +21,10 @@ export const APP_CONFIG = {
   SHIPPING_FEE: 30000,
   FREE_SHIPPING_THRESHOLD: 500000,
   API_BASE_URL,
+  OAUTH_PROVIDERS: {
+    google: import.meta.env?.VITE_GOOGLE_OAUTH_ENABLED !== "false",
+    facebook: import.meta.env?.VITE_FACEBOOK_OAUTH_ENABLED === "true",
+  },
   PLACEHOLDER_IMAGE:
     "https://via.placeholder.com/400x400/cccccc/ffffff?text=No+Image",
 };
