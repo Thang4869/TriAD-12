@@ -86,6 +86,11 @@ export class AuthController {
         this.startOAuth("google");
       });
     document
+      .getElementById("auth-google-register-btn")
+      ?.addEventListener("click", () => {
+        this.startOAuth("google");
+      });
+    document
       .getElementById("auth-facebook-btn")
       ?.addEventListener("click", () => {
         this.startOAuth("facebook");
@@ -148,6 +153,7 @@ export class AuthController {
     const title = document.getElementById("auth-modal-title");
     const registerFields = document.getElementById("auth-register-fields");
     const submitBtn = document.getElementById("auth-submit-btn");
+    const passwordInput = document.getElementById("auth-password");
     const switchText = document.getElementById("auth-switch-text");
     const switchLink = document.getElementById("auth-switch-mode");
 
@@ -164,21 +170,25 @@ export class AuthController {
       if (switchText) switchText.textContent = "Chưa có tài khoản?";
       if (switchLink) switchLink.textContent = "Đăng ký ngay";
     }
+    if (passwordInput) {
+      passwordInput.autocomplete =
+        mode === "register" ? "new-password" : "current-password";
+    }
     this._resetTOTPChallenge();
     const providers = window.APP_CONFIG?.OAUTH_PROVIDERS || {};
-    const googleButton = document.getElementById("auth-google-btn");
+    const googleLoginButton = document.getElementById("auth-google-btn");
+    const googleRegisterButton = document.getElementById(
+      "auth-google-register-btn",
+    );
     const facebookButton = document.getElementById("auth-facebook-btn");
     const oauthOptions = document.getElementById("auth-oauth-options");
     oauthOptions?.classList.remove("hidden");
-    if (googleButton) {
-      googleButton.hidden = providers.google === false;
-      const label =
-        googleButton.querySelector("[data-oauth-label]") ||
-        document.createElement("span");
-      label.dataset.oauthLabel = "";
-      label.textContent =
-        mode === "register" ? "Đăng ký với Google" : "Tiếp tục với Google";
-      if (!label.parentElement) googleButton.append(label);
+    const googleEnabled = providers.google !== false;
+    if (googleLoginButton) {
+      googleLoginButton.hidden = !googleEnabled || mode !== "login";
+    }
+    if (googleRegisterButton) {
+      googleRegisterButton.hidden = !googleEnabled || mode !== "register";
     }
     if (facebookButton) {
       facebookButton.hidden = providers.facebook !== true;
