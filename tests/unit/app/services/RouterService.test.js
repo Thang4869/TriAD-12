@@ -408,6 +408,52 @@ describe("RouterService empty and non-routable values", () => {
   });
 });
 
+describe("RouterService navigation feedback", () => {
+  beforeEach(() => {
+    delete window.location;
+    window.location = {
+      pathname: "/current.html",
+      href: "https://localhost/current.html",
+      origin: "https://localhost",
+    };
+    delete document.documentElement.dataset.navigationFeedback;
+    document.documentElement.classList.remove("is-navigating");
+    document.body.innerHTML = "";
+    new RouterService();
+    document.addEventListener("click", (event) => event.preventDefault(), {
+      once: true,
+    });
+  });
+
+  it("shows navigation feedback for same-origin page links", () => {
+    document.body.innerHTML =
+      '<a id="next" href="https://localhost/pages/products.html">Products</a>';
+    document
+      .getElementById("next")
+      .dispatchEvent(
+        new MouseEvent("click", { bubbles: true, button: 0, cancelable: true }),
+      );
+
+    expect(document.documentElement.classList.contains("is-navigating")).toBe(
+      true,
+    );
+  });
+
+  it("does not show navigation feedback for external links", () => {
+    document.body.innerHTML =
+      '<a id="external" href="https://example.com">External</a>';
+    document
+      .getElementById("external")
+      .dispatchEvent(
+        new MouseEvent("click", { bubbles: true, button: 0, cancelable: true }),
+      );
+
+    expect(document.documentElement.classList.contains("is-navigating")).toBe(
+      false,
+    );
+  });
+});
+
 describe("RouterService header links outside rewrite patterns", () => {
   it("leaves absolute, anchor, and ordinary relative header links unchanged", () => {
     const router = new RouterService();

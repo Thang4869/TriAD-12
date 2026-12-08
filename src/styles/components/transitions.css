@@ -1,0 +1,119 @@
+/* Page-to-page transitions are progressive enhancements in supporting browsers. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: triad-page-out 180ms ease both;
+}
+
+::view-transition-new(root) {
+  animation: triad-page-in 240ms ease both;
+}
+
+@keyframes triad-page-out {
+  to {
+    opacity: 0.72;
+    transform: translateY(3px);
+  }
+}
+
+@keyframes triad-page-in {
+  from {
+    opacity: 0.72;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Lightweight progress indicator while a same-origin page navigation starts. */
+html.is-navigating::before {
+  content: "";
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 9999;
+  width: 36%;
+  height: 3px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #4a90e2, #7bb6f5);
+  box-shadow: 0 0 10px rgb(74 144 226 / 35%);
+  animation: triad-navigation-progress 900ms ease-in-out infinite;
+}
+
+@keyframes triad-navigation-progress {
+  0% {
+    transform: translateX(-110%) scaleX(0.65);
+  }
+  55% {
+    transform: translateX(115%) scaleX(1);
+  }
+  100% {
+    transform: translateX(310%) scaleX(0.7);
+  }
+}
+
+/* Delayed overlay avoids flashing a spinner for fast component requests. */
+.is-loading {
+  position: relative;
+  isolation: isolate;
+  min-height: 5rem;
+}
+
+.is-loading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: rgb(255 255 255 / 62%);
+  backdrop-filter: blur(1px);
+  pointer-events: none;
+  animation: triad-loading-fade 160ms ease both;
+}
+
+.is-loading::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 6;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 3px solid rgb(74 144 226 / 20%);
+  border-top-color: #4a90e2;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: triad-spinner 700ms linear infinite;
+}
+
+@keyframes triad-spinner {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes triad-loading-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  html.is-navigating::before,
+  .is-loading::after,
+  .is-loading::before {
+    animation: none !important;
+  }
+
+  ::view-transition-group(root) {
+    animation-duration: 1ms !important;
+  }
+}

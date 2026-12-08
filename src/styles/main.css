@@ -17,6 +17,7 @@
 @import "./components/product-modal.css";
 @import "./components/profile.css";
 @import "./components/auth.css";
+@import "./components/transitions.css";
 
 /* Utilities */
 @import "./utilities/slider.css";

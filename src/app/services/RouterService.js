@@ -3,7 +3,43 @@ import { Logger } from "../../core/services/Logger.js";
 export class RouterService {
   constructor() {
     this.rootPath = this._getRootPath();
+    this._initNavigationFeedback();
     Logger.debug(`RouterService initialized with root: ${this.rootPath}`);
+  }
+
+  _initNavigationFeedback() {
+    if (document.documentElement.dataset.navigationFeedback === "ready") return;
+
+    document.documentElement.dataset.navigationFeedback = "ready";
+    document.addEventListener("click", (event) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+
+      const link = event.target.closest("a[href]");
+      if (
+        !link ||
+        (link.target && link.target !== "_self") ||
+        link.hasAttribute("download")
+      )
+        return;
+
+      const destination = new URL(link.href, window.location.href);
+      if (
+        destination.origin !== window.location.origin ||
+        (destination.pathname === window.location.pathname &&
+          destination.search === window.location.search)
+      )
+        return;
+
+      document.documentElement.classList.add("is-navigating");
+    });
   }
 
   _getRootPath() {
