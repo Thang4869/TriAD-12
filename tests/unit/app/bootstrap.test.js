@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { bootstrap } from "../../../src/app/bootstrap.js";
+import { App } from "../../../src/app/app.js";
 
 vi.mock("../../../src/shared/utils/loader.js", () => ({
   loadComponents: vi.fn().mockResolvedValue([{ success: true }]),
@@ -61,11 +62,15 @@ vi.mock("../../../src/core/services/Storage.js", () => ({
 vi.mock("../../../src/modules/cart/CartController.js", () => ({
   CartController: vi.fn(),
 }));
+const { productInitMock } = vi.hoisted(() => ({
+  productInitMock: vi.fn(),
+}));
+
 vi.mock(
   "../../../src/modules/products/controllers/ProductsController.js",
   () => ({
     ProductsController: vi.fn().mockImplementation(function () {
-      this.init = vi.fn().mockResolvedValue(undefined);
+      this.init = productInitMock;
     }),
   }),
 );
@@ -191,6 +196,7 @@ describe("bootstrap", () => {
 
     loadComponentsMock.mockReset();
     loadComponentsMock.mockResolvedValue([{ success: true }]);
+    productInitMock.mockReset().mockResolvedValue(undefined);
     initHeaderNavigationMock.mockClear();
     initHeaderScrollMock.mockClear();
     initScrollRevealMock.mockClear();
@@ -203,6 +209,7 @@ describe("bootstrap", () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.clearAllMocks();
   });
 
@@ -354,6 +361,40 @@ describe("bootstrap", () => {
     expect(toast.error).toHaveBeenCalledWith(
       "Không thể tải ứng dụng",
       "Một số thành phần chưa tải được. Vui lòng tải lại trang.",
+    );
+  });
+
+  it("initializes the app without waiting for the products API", async () => {
+    let resolveProducts;
+    productInitMock.mockReturnValue(
+      new Promise((resolve) => {
+        resolveProducts = resolve;
+      }),
+    );
+    const appInitSpy = vi.spyOn(App.prototype, "init");
+
+    await bootstrap();
+
+    expect(productInitMock).toHaveBeenCalledOnce();
+    expect(appInitSpy).toHaveBeenCalledOnce();
+    expect(window.authController).toBeDefined();
+
+    resolveProducts();
+    await Promise.resolve();
+  });
+
+  it("keeps the app initialized if product controller initialization rejects", async () => {
+    productInitMock.mockRejectedValue(
+      new Error("Unexpected products initialization failure"),
+    );
+
+    await bootstrap();
+    await Promise.resolve();
+
+    expect(window.authController).toBeDefined();
+    expect(LoggerMock.error).toHaveBeenCalledWith(
+      "Failed to initialize products:",
+      expect.any(Error),
     );
   });
 
