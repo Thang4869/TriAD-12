@@ -31,7 +31,16 @@
         class="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50"
       >
         <span aria-hidden="true" class="text-base font-bold">G</span>
-        Tiếp tục với Google
+        Đăng nhập với Google
+      </button>
+      <button
+        id="auth-google-register-btn"
+        type="button"
+        hidden
+        class="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50"
+      >
+        <span aria-hidden="true" class="text-base font-bold">G</span>
+        Đăng ký với Google
       </button>
       <button
         id="auth-facebook-btn"
@@ -88,6 +97,7 @@
         id="auth-password"
         aria-label="Password"
         type="password"
+        autocomplete="current-password"
         required
         minlength="6"
         placeholder="Mật khẩu"
