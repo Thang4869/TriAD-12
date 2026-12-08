@@ -165,13 +165,31 @@ export class AuthController {
       if (switchLink) switchLink.textContent = "Đăng ký ngay";
     }
     this._resetTOTPChallenge();
-    const oauthOptions = document.getElementById("auth-oauth-options");
-    oauthOptions?.classList.toggle("hidden", mode !== "login");
     const providers = window.APP_CONFIG?.OAUTH_PROVIDERS || {};
     const googleButton = document.getElementById("auth-google-btn");
     const facebookButton = document.getElementById("auth-facebook-btn");
-    if (googleButton) googleButton.hidden = providers.google === false;
-    if (facebookButton) facebookButton.hidden = providers.facebook !== true;
+    const oauthOptions = document.getElementById("auth-oauth-options");
+    oauthOptions?.classList.remove("hidden");
+    if (googleButton) {
+      googleButton.hidden = providers.google === false;
+      const label =
+        googleButton.querySelector("[data-oauth-label]") ||
+        document.createElement("span");
+      label.dataset.oauthLabel = "";
+      label.textContent =
+        mode === "register" ? "Đăng ký với Google" : "Tiếp tục với Google";
+      if (!label.parentElement) googleButton.append(label);
+    }
+    if (facebookButton) {
+      facebookButton.hidden = providers.facebook !== true;
+      const label =
+        facebookButton.querySelector("[data-oauth-label]") ||
+        document.createElement("span");
+      label.dataset.oauthLabel = "";
+      label.textContent =
+        mode === "register" ? "Đăng ký với Facebook" : "Tiếp tục với Facebook";
+      if (!label.parentElement) facebookButton.append(label);
+    }
     this._clearError();
   }
 
@@ -211,10 +229,7 @@ export class AuthController {
         "",
         (window.location.pathname || "/") + (window.location.search || ""),
       );
-      if (
-        preAuthToken &&
-        (provider === "google" || provider === "facebook")
-      ) {
+      if (preAuthToken && (provider === "google" || provider === "facebook")) {
         this.open("login");
         this._showTOTPChallenge(preAuthToken, { oauthProvider: provider });
       } else {
@@ -336,9 +351,7 @@ export class AuthController {
     form?.reset();
     this._syncTotpCells();
     document.getElementById("auth-form")?.classList.remove("hidden");
-    document
-      .getElementById("auth-oauth-options")
-      ?.classList.toggle("hidden", this.mode !== "login");
+    document.getElementById("auth-oauth-options")?.classList.remove("hidden");
     document
       .getElementById("auth-switch-container")
       ?.classList.remove("hidden");
@@ -375,10 +388,7 @@ export class AuthController {
 
     if (submit) submit.disabled = true;
     try {
-      const result = await authService.verifyTOTP(
-        this._preAuthToken,
-        token,
-      );
+      const result = await authService.verifyTOTP(this._preAuthToken, token);
       this._preAuthToken = null;
       window.toast?.success(
         "Đăng nhập thành công",

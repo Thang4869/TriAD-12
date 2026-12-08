@@ -1,16 +1,26 @@
 import { authService } from "../auth/AuthService.js";
 import { AdminManagementService } from "./AdminManagementService.js";
 
-const ORDER_STATUSES = ["PENDING", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED"];
+const ORDER_STATUSES = [
+  "PENDING",
+  "PROCESSING",
+  "SHIPPED",
+  "DELIVERED",
+  "CANCELLED",
+];
 
 function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  })[character]);
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[character],
+  );
 }
 
 function formatDate(value) {
@@ -18,7 +28,10 @@ function formatDate(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? "—"
-    : new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(date);
+    : new Intl.DateTimeFormat("vi-VN", {
+        dateStyle: "short",
+        timeStyle: "short",
+      }).format(date);
 }
 
 function formatPrice(value) {
@@ -35,8 +48,13 @@ export class AdminManagementController {
     const root = document.getElementById("admin-management-content");
     if (!root) return;
 
-    if (!authService.isAuthenticated || authService.getCurrentUser()?.role !== "ADMIN") {
-      this.renderGate("Bạn cần đăng nhập bằng tài khoản quản trị để truy cập khu vực này.");
+    if (
+      !authService.isAuthenticated ||
+      authService.getCurrentUser()?.role !== "ADMIN"
+    ) {
+      this.renderGate(
+        "Bạn cần đăng nhập bằng tài khoản quản trị để truy cập khu vực này.",
+      );
       return;
     }
 
@@ -44,24 +62,37 @@ export class AdminManagementController {
     this._bindEvents();
 
     const results = await Promise.allSettled([
+      this.service.getUsers(
+        1,
+        20,
+        this._userSearch || "",
+        this._userStatus || "ALL",
+      ),
       this.service.getOrders(1, 20),
       this.service.getReviews(1, 20),
       this.service.getAuditLogs(1, 50),
     ]);
 
-    this.renderOrders(results[0]);
-    this.renderReviews(results[1]);
-    this.renderAuditLogs(results[2]);
-    document.getElementById("admin-management-loading")?.classList.add("hidden");
+    this.renderUsers(results[0]);
+    this.renderOrders(results[1]);
+    this.renderReviews(results[2]);
+    this.renderAuditLogs(results[3]);
+    document
+      .getElementById("admin-management-loading")
+      ?.classList.add("hidden");
   }
 
   renderLoading() {
-    document.getElementById("admin-management-loading")?.classList.remove("hidden");
+    document
+      .getElementById("admin-management-loading")
+      ?.classList.remove("hidden");
     document.getElementById("admin-management-gate")?.classList.add("hidden");
   }
 
   renderGate(message) {
-    document.getElementById("admin-management-loading")?.classList.add("hidden");
+    document
+      .getElementById("admin-management-loading")
+      ?.classList.add("hidden");
     const gate = document.getElementById("admin-management-gate");
     if (!gate) return;
     gate.textContent = message;
@@ -76,13 +107,185 @@ export class AdminManagementController {
       const select = event.target.closest("[data-order-status]");
       if (select) void this.handleOrderStatus(select);
     });
+    root?.addEventListener("submit", (event) => {
+      if (event.target.id !== "admin-users-filter") return;
+      event.preventDefault();
+      this._userSearch =
+        document.getElementById("admin-users-search")?.value.trim() || "";
+      this._userStatus =
+        document.getElementById("admin-users-status")?.value || "ALL";
+      void this.loadUsers();
+    });
     root?.addEventListener("click", (event) => {
+      if (event.target.closest("[data-close-user-detail]")) {
+        document
+          .getElementById("admin-user-detail-modal")
+          ?.classList.add("hidden");
+        return;
+      }
+      const userAction = event.target.closest("[data-user-action]");
+      if (userAction) {
+        void this.handleUserAction(userAction);
+        return;
+      }
       const button = event.target.closest("[data-delete-review]");
       if (button) void this.handleDeleteReview(button);
     });
-    document.getElementById("admin-management-refresh")?.addEventListener("click", () => {
-      void this.init();
-    });
+    document
+      .getElementById("admin-management-refresh")
+      ?.addEventListener("click", () => {
+        void this.init();
+      });
+  }
+
+  async loadUsers() {
+    try {
+      const result = await this.service.getUsers(
+        1,
+        20,
+        this._userSearch || "",
+        this._userStatus || "ALL",
+      );
+      this.renderUsers({ status: "fulfilled", value: result });
+    } catch {
+      this.renderUsers({ status: "rejected" });
+    }
+  }
+
+  async handleUserAction(button) {
+    const userId = button.dataset.userId;
+    const action = button.dataset.userAction;
+    if (
+      !userId ||
+      !["detail", "lock", "unlock", "delete", "restore", "revoke"].includes(
+        action,
+      )
+    )
+      return;
+    if (action === "detail") {
+      await this.showUserDetails(userId);
+      return;
+    }
+    if (
+      action === "delete" &&
+      !window.confirm(
+        "Xóa mềm tài khoản này? Người dùng sẽ không thể đăng nhập; dữ liệu đơn hàng được giữ nguyên.",
+      )
+    )
+      return;
+    if (
+      action === "revoke" &&
+      !window.confirm("Thu hồi tất cả phiên đăng nhập của người dùng này?")
+    )
+      return;
+    button.disabled = true;
+    try {
+      if (action === "lock") await this.service.setUserLocked(userId, true);
+      if (action === "unlock") await this.service.setUserLocked(userId, false);
+      if (action === "delete") await this.service.deleteUser(userId);
+      if (action === "restore") await this.service.restoreUser(userId);
+      if (action === "revoke") await this.service.revokeUserSessions(userId);
+      window.toast?.success(
+        "Đã cập nhật",
+        "Thao tác quản lý tài khoản đã hoàn tất.",
+      );
+      await this.loadUsers();
+    } catch (error) {
+      window.toast?.error(
+        "Không thể cập nhật",
+        error?.message || "Vui lòng thử lại.",
+      );
+      button.disabled = false;
+    }
+  }
+
+  async showUserDetails(userId) {
+    const modal = document.getElementById("admin-user-detail-modal");
+    const content = document.getElementById("admin-user-detail-content");
+    if (!modal || !content) return;
+    content.textContent = "Đang tải thông tin tài khoản...";
+    modal.classList.remove("hidden");
+    try {
+      const user = await this.service.getUser(userId);
+      const fields = [
+        [
+          "Họ tên",
+          [user.firstName, user.lastName].filter(Boolean).join(" ") || "—",
+        ],
+        ["Email", user.email],
+        ["Số điện thoại", user.phone || "—"],
+        ["Vai trò", user.role],
+        ["Email xác minh", user.isVerified ? "Đã xác minh" : "Chưa xác minh"],
+        ["Xác thực hai bước", user.is2FAEnabled ? "Đã bật" : "Chưa bật"],
+        ["Đơn hàng", Number(user._count?.orders || 0)],
+        ["Đánh giá", Number(user._count?.reviews || 0)],
+        ["Ngày tạo", formatDate(user.createdAt)],
+        ["Cập nhật gần nhất", formatDate(user.updatedAt)],
+      ];
+      content.innerHTML =
+        '<dl class="grid gap-4 sm:grid-cols-2">' +
+        fields
+          .map(
+            ([label, value]) =>
+              '<div><dt class="text-xs text-slate-500">' +
+              escapeHtml(label) +
+              '</dt><dd class="mt-1 font-medium">' +
+              escapeHtml(value) +
+              "</dd></div>",
+          )
+          .join("") +
+        "</dl>";
+    } catch (error) {
+      content.textContent =
+        error?.message || "Không thể tải thông tin tài khoản.";
+    }
+  }
+
+  renderUsers(result) {
+    const container = document.getElementById("admin-users-table");
+    if (!container) return;
+    if (result.status !== "fulfilled") {
+      container.textContent =
+        "Không thể tải danh sách người dùng. Vui lòng làm mới để thử lại.";
+      return;
+    }
+    const users = result.value?.users || [];
+    if (!users.length) {
+      container.textContent = "Không tìm thấy người dùng phù hợp.";
+      return;
+    }
+    container.innerHTML = `
+      <div class="overflow-x-auto"><table class="w-full min-w-[980px] text-left text-sm">
+        <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>
+          <th class="px-4 py-3">Người dùng</th><th class="px-4 py-3">Xác minh</th><th class="px-4 py-3">2FA</th><th class="px-4 py-3">Đơn hàng</th><th class="px-4 py-3">Trạng thái</th><th class="px-4 py-3">Ngày tạo</th><th class="px-4 py-3">Thao tác</th>
+        </tr></thead><tbody class="divide-y divide-slate-100">
+          ${users
+            .map((user) => {
+              const deleted = Boolean(user.deletedAt);
+              const locked = Boolean(user.isSuspended) && !deleted;
+              const status = deleted
+                ? "Đã xóa mềm"
+                : locked
+                  ? "Đã khóa"
+                  : "Hoạt động";
+              const actions = deleted
+                ? `<button data-user-action="restore" data-user-id="${escapeHtml(user.id)}" class="rounded-lg border border-emerald-200 px-2.5 py-1.5 text-xs text-emerald-700">Khôi phục</button>`
+                : `${locked ? `<button data-user-action="unlock" data-user-id="${escapeHtml(user.id)}" class="rounded-lg border px-2.5 py-1.5 text-xs">Mở khóa</button>` : `<button data-user-action="lock" data-user-id="${escapeHtml(user.id)}" class="rounded-lg border px-2.5 py-1.5 text-xs">Khóa</button>`}
+                 <button data-user-action="revoke" data-user-id="${escapeHtml(user.id)}" class="rounded-lg border px-2.5 py-1.5 text-xs">Thu hồi phiên</button>
+                 <button data-user-action="delete" data-user-id="${escapeHtml(user.id)}" class="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs text-red-600">Xóa mềm</button>`;
+              return `<tr>
+              <td class="px-4 py-3"><span class="font-semibold">${escapeHtml([user.firstName, user.lastName].filter(Boolean).join(" ") || "—")}</span><span class="block text-xs text-slate-500">${escapeHtml(user.email)}</span><span class="block text-xs text-slate-400">${escapeHtml(user.phone || "")}</span></td>
+              <td class="px-4 py-3">${user.isVerified ? "Đã xác minh" : "Chưa xác minh"}</td>
+              <td class="px-4 py-3">${user.is2FAEnabled ? "Bật" : "Tắt"}</td>
+              <td class="px-4 py-3">${Number(user._count?.orders || 0)}</td>
+              <td class="px-4 py-3">${status}</td>
+              <td class="px-4 py-3 whitespace-nowrap">${formatDate(user.createdAt)}</td>
+              <td class="px-4 py-3"><div class="flex flex-wrap gap-2"><button data-user-action="detail" data-user-id="${escapeHtml(user.id)}" class="rounded-lg border px-2.5 py-1.5 text-xs">Chi tiết</button>${actions}</div></td>
+            </tr>`;
+            })
+            .join("")}
+        </tbody></table></div>
+        <p class="mt-3 text-xs text-slate-400">${Number(result.value?.total || users.length)} tài khoản · Xóa mềm giữ nguyên dữ liệu liên quan; không có thao tác xóa vĩnh viễn.</p>`;
   }
 
   async handleOrderStatus(select) {
@@ -92,11 +295,17 @@ export class AdminManagementController {
     select.disabled = true;
     try {
       await this.service.updateOrderStatus(orderId, status);
-      window.toast?.success("Đã cập nhật", "Trạng thái đơn hàng đã được thay đổi.");
+      window.toast?.success(
+        "Đã cập nhật",
+        "Trạng thái đơn hàng đã được thay đổi.",
+      );
       const result = await this.service.getOrders(1, 20);
       this.renderOrders({ status: "fulfilled", value: result });
     } catch (error) {
-      window.toast?.error("Không thể cập nhật", error?.message || "Vui lòng thử lại.");
+      window.toast?.error(
+        "Không thể cập nhật",
+        error?.message || "Vui lòng thử lại.",
+      );
       select.value = select.dataset.currentStatus || "";
     } finally {
       select.disabled = false;
@@ -105,7 +314,8 @@ export class AdminManagementController {
 
   async handleDeleteReview(button) {
     const reviewId = button.dataset.deleteReview;
-    if (!reviewId || !window.confirm("Bạn có chắc muốn xóa đánh giá này?")) return;
+    if (!reviewId || !window.confirm("Bạn có chắc muốn xóa đánh giá này?"))
+      return;
     button.disabled = true;
     try {
       await this.service.deleteReview(reviewId);
@@ -113,7 +323,10 @@ export class AdminManagementController {
       const result = await this.service.getReviews(1, 20);
       this.renderReviews({ status: "fulfilled", value: result });
     } catch (error) {
-      window.toast?.error("Không thể xóa", error?.message || "Vui lòng thử lại.");
+      window.toast?.error(
+        "Không thể xóa",
+        error?.message || "Vui lòng thử lại.",
+      );
       button.disabled = false;
     }
   }
@@ -122,7 +335,8 @@ export class AdminManagementController {
     const container = document.getElementById("admin-orders-table");
     if (!container) return;
     if (result.status !== "fulfilled") {
-      container.textContent = "Không thể tải đơn hàng. Vui lòng làm mới để thử lại.";
+      container.textContent =
+        "Không thể tải đơn hàng. Vui lòng làm mới để thử lại.";
       return;
     }
     const orders = result.value?.orders || [];
@@ -135,16 +349,22 @@ export class AdminManagementController {
         <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>
           <th class="px-4 py-3">Mã đơn</th><th class="px-4 py-3">Khách hàng</th><th class="px-4 py-3">Tổng tiền</th><th class="px-4 py-3">Ngày tạo</th><th class="px-4 py-3">Trạng thái</th>
         </tr></thead><tbody class="divide-y divide-slate-100">
-          ${orders.map((order) => `<tr>
+          ${orders
+            .map(
+              (order) => `<tr>
             <td class="px-4 py-3 font-semibold">${escapeHtml(order.orderNumber)}</td>
             <td class="px-4 py-3">${escapeHtml([order.user?.firstName, order.user?.lastName].filter(Boolean).join(" ") || order.user?.email || "—")}<span class="block text-xs text-slate-400">${escapeHtml(order.user?.email)}</span></td>
             <td class="px-4 py-3">${formatPrice(order.total)}</td>
             <td class="px-4 py-3 text-slate-500">${formatDate(order.createdAt)}</td>
             <td class="px-4 py-3"><select data-order-status data-order-id="${escapeHtml(order.id)}" data-current-status="${escapeHtml(order.status)}" class="rounded-lg border border-slate-200 px-2 py-1.5 text-xs">
               <option value="">${escapeHtml(order.status)}</option>
-              ${ORDER_STATUSES.filter((status) => status !== order.status).map((status) => `<option value="${status}">${status}</option>`).join("")}
+              ${ORDER_STATUSES.filter((status) => status !== order.status)
+                .map((status) => `<option value="${status}">${status}</option>`)
+                .join("")}
             </select></td>
-          </tr>`).join("")}
+          </tr>`,
+            )
+            .join("")}
         </tbody></table></div>
         <p class="mt-3 text-xs text-slate-400">Hiển thị tối đa 20 đơn hàng gần nhất.</p>`;
   }
@@ -153,7 +373,8 @@ export class AdminManagementController {
     const container = document.getElementById("admin-reviews-table");
     if (!container) return;
     if (result.status !== "fulfilled") {
-      container.textContent = "Không thể tải đánh giá. Vui lòng làm mới để thử lại.";
+      container.textContent =
+        "Không thể tải đánh giá. Vui lòng làm mới để thử lại.";
       return;
     }
     const reviews = result.value?.reviews || [];
@@ -166,14 +387,18 @@ export class AdminManagementController {
         <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>
           <th class="px-4 py-3">Sản phẩm</th><th class="px-4 py-3">Người đánh giá</th><th class="px-4 py-3">Điểm</th><th class="px-4 py-3">Nội dung</th><th class="px-4 py-3">Ngày tạo</th><th class="px-4 py-3">Thao tác</th>
         </tr></thead><tbody class="divide-y divide-slate-100">
-          ${reviews.map((review) => `<tr>
+          ${reviews
+            .map(
+              (review) => `<tr>
             <td class="px-4 py-3 font-medium">${escapeHtml(review.product?.name || "—")}</td>
             <td class="px-4 py-3">${escapeHtml(review.user?.email || "—")}</td>
             <td class="px-4 py-3 whitespace-nowrap">${"★".repeat(Math.max(0, Math.min(5, Number(review.rating) || 0)))} <span class="text-slate-500">${escapeHtml(review.rating)}/5</span></td>
             <td class="max-w-xs px-4 py-3 text-slate-600">${escapeHtml(review.comment || review.content || "—")}</td>
             <td class="px-4 py-3 text-slate-500">${formatDate(review.createdAt)}</td>
             <td class="px-4 py-3"><button type="button" data-delete-review="${escapeHtml(review.id)}" class="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50">Xóa</button></td>
-          </tr>`).join("")}
+          </tr>`,
+            )
+            .join("")}
         </tbody></table></div>
         <p class="mt-3 text-xs text-slate-400">Hiển thị tối đa 20 đánh giá gần nhất. Xóa đánh giá được ghi vào Admin Audit Log.</p>`;
   }
@@ -182,7 +407,8 @@ export class AdminManagementController {
     const container = document.getElementById("admin-audit-table");
     if (!container) return;
     if (result.status !== "fulfilled") {
-      container.textContent = "Không thể tải nhật ký hoạt động. Vui lòng làm mới để thử lại.";
+      container.textContent =
+        "Không thể tải nhật ký hoạt động. Vui lòng làm mới để thử lại.";
       return;
     }
     const records = result.value?.records || [];
@@ -195,14 +421,18 @@ export class AdminManagementController {
         <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>
           <th class="px-4 py-3">Thời gian</th><th class="px-4 py-3">Quản trị viên</th><th class="px-4 py-3">Hành động</th><th class="px-4 py-3">Đối tượng</th><th class="px-4 py-3">Kết quả</th><th class="px-4 py-3">Request ID</th>
         </tr></thead><tbody class="divide-y divide-slate-100">
-          ${records.map((record) => `<tr>
+          ${records
+            .map(
+              (record) => `<tr>
             <td class="px-4 py-3 whitespace-nowrap">${formatDate(record.createdAt)}</td>
             <td class="px-4 py-3">${escapeHtml(record.actorId)}<span class="block text-xs text-slate-400">${escapeHtml(record.actorRole)}</span></td>
             <td class="px-4 py-3 font-medium">${escapeHtml(record.action)}</td>
             <td class="px-4 py-3">${escapeHtml(record.targetType)}<span class="block text-xs text-slate-400">${escapeHtml(record.targetId)}</span></td>
             <td class="px-4 py-3">${escapeHtml(record.outcome)}</td>
             <td class="px-4 py-3 font-mono text-xs text-slate-500">${escapeHtml(record.requestId)}</td>
-          </tr>`).join("")}
+          </tr>`,
+            )
+            .join("")}
         </tbody></table></div>
         <p class="mt-3 text-xs text-slate-400">Hiển thị tối đa 50 bản ghi mới nhất. API chưa cung cấp chức năng xuất audit log.</p>`;
   }

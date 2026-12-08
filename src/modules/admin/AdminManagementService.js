@@ -24,4 +24,28 @@ export class AdminManagementService {
   getAuditLogs(page = 1, limit = 50) {
     return this.api.get("/admin/audit-logs", { page, limit });
   }
+
+  getUsers(page = 1, limit = 20, search = "", status = "ALL") {
+    return this.api.get("/admin/users", { page, limit, search, status });
+  }
+
+  getUser(userId) {
+    return this.api.get(`/admin/users/${userId}`);
+  }
+
+  setUserLocked(userId, locked) {
+    return this.api.patch(`/admin/users/${userId}/status`, { locked });
+  }
+
+  deleteUser(userId) {
+    return this.api.post(`/admin/users/${userId}/delete`, {});
+  }
+
+  restoreUser(userId) {
+    return this.api.post(`/admin/users/${userId}/restore`, {});
+  }
+
+  revokeUserSessions(userId) {
+    return this.api.post(`/admin/users/${userId}/revoke-sessions`, {});
+  }
 }
