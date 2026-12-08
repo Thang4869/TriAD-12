@@ -11,6 +11,9 @@ vi.mock("../../../../src/modules/auth/AuthService.js", () => ({
     register: vi.fn(),
     login: vi.fn(),
     verifyTOTP: vi.fn(),
+    verifyOAuthTOTP: vi.fn(),
+    startOAuth: vi.fn(),
+    restoreOAuthSession: vi.fn(),
     logout: vi.fn(),
     getCurrentUser: vi.fn(),
     expireSession: vi.fn(),
@@ -38,6 +41,10 @@ const renderAuthDom = () => {
     <button id="close-auth-btn"></button>
     <a id="auth-switch-mode"></a>
     <span id="auth-switch-text"></span>
+    <div id="auth-oauth-options">
+      <button id="auth-google-btn" type="button"></button>
+      <button id="auth-facebook-btn" type="button" hidden></button>
+    </div>
     <form id="auth-form">
       <input id="auth-email" value="  user@example.com  ">
       <input id="auth-password" value="secret">
@@ -82,6 +89,13 @@ describe("AuthController", () => {
     });
     authService.verifyTOTP.mockResolvedValue({
       user: { email: "user@example.com", firstName: "User" },
+    });
+    authService.verifyOAuthTOTP.mockResolvedValue({
+      user: { email: "user@example.com", firstName: "User" },
+    });
+    authService.restoreOAuthSession.mockResolvedValue({
+      id: "oauth-user",
+      email: "oauth@example.com",
     });
     authService.logout.mockResolvedValue(undefined);
     authService.getCurrentUser.mockReturnValue(null);
@@ -142,6 +156,51 @@ describe("AuthController", () => {
     );
     document.getElementById("mobile-account-btn").click();
     expect(accountClick).toHaveBeenCalledOnce();
+  });
+
+  it("handles the OAuth 2FA callback without exposing a pre-auth token to JavaScript", () => {
+    window.history.replaceState(null, "", "/#oauth2fa=1&provider=google");
+
+    controller._handleOAuthCallback();
+
+    expect(controller._oauthTOTP).toBe(true);
+    expect(controller._preAuthToken).toBeNull();
+    expect(
+      document.getElementById("auth-totp-form").classList.contains("hidden"),
+    ).toBe(false);
+    expect(window.location.hash).toBe("");
+  });
+
+  it("explains that unverified OAuth email must be verified before sign-in", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?error=email_verification_required",
+    );
+
+    controller._handleOAuthCallback();
+
+    expect(document.getElementById("auth-error").textContent).toContain(
+      "TriAD không tự động liên kết tài khoản",
+    );
+    expect(window.location.search).toBe("");
+  });
+
+  it("restores the session after a successful OAuth callback", () => {
+    window.history.replaceState(null, "", "/#oauth=success");
+
+    controller._handleOAuthCallback();
+
+    expect(authService.restoreOAuthSession).toHaveBeenCalledOnce();
+    expect(window.location.hash).toBe("");
+  });
+
+  it("starts Google and Facebook OAuth from the provider buttons", () => {
+    document.getElementById("auth-google-btn").click();
+    document.getElementById("auth-facebook-btn").click();
+
+    expect(authService.startOAuth).toHaveBeenNthCalledWith(1, "google");
+    expect(authService.startOAuth).toHaveBeenNthCalledWith(2, "facebook");
   });
 
   it("opens the account menu for authenticated users and logs out only from its action", () => {
@@ -322,7 +381,9 @@ describe("AuthController", () => {
 
     expect(input.value).toBe("123456");
     expect(
-      Array.from(document.querySelectorAll("#auth-totp-control .auth-otp-cells span"))
+      Array.from(
+        document.querySelectorAll("#auth-totp-control .auth-otp-cells span"),
+      )
         .map((cell) => cell.textContent)
         .join(""),
     ).toBe("123456");
@@ -345,6 +406,22 @@ describe("AuthController", () => {
     );
     expect(pending).toHaveBeenCalledOnce();
     expect(controller._preAuthToken).toBeNull();
+  });
+
+  it("completes OAuth TOTP using the HttpOnly challenge cookie flow", async () => {
+    controller._showTOTPChallenge(null, { oauthProvider: "google" });
+
+    await controller.handleTOTPSubmit({ preventDefault: vi.fn() });
+
+    expect(authService.verifyOAuthTOTP).toHaveBeenCalledExactlyOnceWith(
+      "123456",
+    );
+    expect(authService.verifyTOTP).not.toHaveBeenCalled();
+    expect(window.toast.success).toHaveBeenCalledWith(
+      "Đăng nhập thành công",
+      "Chào mừng User!",
+    );
+    expect(controller._oauthTOTP).toBe(false);
   });
 
   it("rejects malformed TOTP input without calling the API", async () => {

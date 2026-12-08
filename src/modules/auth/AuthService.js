@@ -78,6 +78,27 @@ export class AuthService {
     return { user: result.user };
   }
 
+  startOAuth(provider) {
+    if (!["google", "facebook"].includes(provider)) {
+      throw new Error("Unsupported OAuth provider");
+    }
+    const target = new URL(
+      this.api.baseURL + "/auth/" + provider,
+      window.location.origin,
+    );
+    window.location.assign(target.toString());
+  }
+
+  async verifyOAuthTOTP(token) {
+    const result = await this.api.post("/auth/verify-totp", { token });
+
+    setCsrfToken(result.csrfToken);
+    this._persistUser(result.user);
+    eventBus.emit(EVENTS.AUTH_LOGIN, { user: result.user });
+
+    return { user: result.user };
+  }
+
   async verifyTOTP(preAuthToken, token) {
     const result = await this.api.post("/auth/verify-totp", {
       preAuthToken,
@@ -111,6 +132,17 @@ export class AuthService {
     eventBus.emit(EVENTS.AUTH_LOGIN, { user: result.user });
 
     return { user: result.user };
+  }
+
+  async restoreOAuthSession() {
+    const result = await this.api.get("/auth/csrf");
+    if (!result?.user?.id) {
+      throw new ApiError("Không thể khôi phục phiên OAuth.", 401);
+    }
+    setCsrfToken(result.csrfToken);
+    this._persistUser(result.user);
+    eventBus.emit(EVENTS.AUTH_LOGIN, { user: result.user });
+    return result.user;
   }
 
   async logout() {
