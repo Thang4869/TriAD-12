@@ -409,14 +409,15 @@ describe("AuthController", () => {
   });
 
   it("completes OAuth TOTP using the HttpOnly challenge cookie flow", async () => {
-    controller._showTOTPChallenge(null, { oauthProvider: "google" });
+    controller._showTOTPChallenge("oauth-pre-auth", { oauthProvider: "google" });
 
     await controller.handleTOTPSubmit({ preventDefault: vi.fn() });
 
-    expect(authService.verifyOAuthTOTP).toHaveBeenCalledExactlyOnceWith(
+    expect(authService.verifyTOTP).toHaveBeenCalledExactlyOnceWith(
+      "oauth-pre-auth",
       "123456",
     );
-    expect(authService.verifyTOTP).not.toHaveBeenCalled();
+    expect(authService.verifyOAuthTOTP).not.toHaveBeenCalled();
     expect(window.toast.success).toHaveBeenCalledWith(
       "Đăng nhập thành công",
       "Chào mừng User!",
