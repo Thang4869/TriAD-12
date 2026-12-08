@@ -1,0 +1,8 @@
+<section id="support-agent-management" class="mb-6 hidden rounded-2xl bg-white p-5 shadow-sm">
+<h2 class="font-bold">Quản lý hỗ trợ viên</h2><p class="mt-1 text-sm text-slate-500">Chỉ Admin được cấp hoặc thu hồi quyền SUPPORT. Tài khoản bị khóa hoặc xóa mềm không thể được cấp quyền.</p>
+<form id="support-agent-access-form" class="mt-4 flex flex-wrap gap-3"><input name="email" type="email" required placeholder="Email tài khoản nhân viên" class="min-w-[220px] flex-1 rounded-lg border p-3"><select name="enabled" class="rounded-lg border p-3"><option value="true">Cấp quyền hỗ trợ viên</option><option value="false">Thu hồi quyền hỗ trợ viên</option></select><button class="rounded-lg bg-black px-4 py-3 text-white">Cập nhật quyền</button></form>
+</section>
+<div class="grid gap-6 lg:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.4fr)]">
+<section class="rounded-2xl bg-white p-5 shadow-sm"><div class="mb-4 flex items-center justify-between"><h2 class="font-bold">Danh sách phiếu</h2><select id="support-desk-filter" class="rounded-lg border p-2 text-sm"><option value="">Tất cả</option><option>OPEN</option><option>IN_PROGRESS</option><option>WAITING_FOR_USER</option><option>APPROVED</option><option>REJECTED</option><option>RESOLVED</option><option>CLOSED</option></select></div><div id="support-desk-list" class="space-y-3"></div></section>
+<section id="support-desk-detail" class="rounded-2xl bg-white p-5 shadow-sm"><p class="text-slate-500">Chọn một phiếu để xem chi tiết.</p></section>
+</div>
