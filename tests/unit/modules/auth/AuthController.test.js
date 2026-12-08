@@ -159,7 +159,7 @@ describe("AuthController", () => {
   });
 
   it("handles the OAuth 2FA callback without exposing a pre-auth token to JavaScript", () => {
-    window.history.replaceState(null, "", "/#oauth2fa=1&provider=google");
+    window.history.replaceState(null, "", "/#oauth2fa=oauth-pre-auth&provider=google");
 
     controller._handleOAuthCallback();
 
