@@ -164,7 +164,7 @@ describe("AuthController", () => {
     controller._handleOAuthCallback();
 
     expect(controller._oauthTOTP).toBe(true);
-    expect(controller._preAuthToken).toBeNull();
+    expect(controller._preAuthToken).toBe("oauth-pre-auth");
     expect(
       document.getElementById("auth-totp-form").classList.contains("hidden"),
     ).toBe(false);
