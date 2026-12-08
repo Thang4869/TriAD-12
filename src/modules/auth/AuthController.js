@@ -203,16 +203,25 @@ export class AuthController {
       return;
     }
 
-    if (fragment.get("oauth2fa") === "1") {
+    if (fragment.has("oauth2fa")) {
+      const preAuthToken = fragment.get("oauth2fa");
       const provider = fragment.get("provider");
       window.history.replaceState(
         null,
         "",
         (window.location.pathname || "/") + (window.location.search || ""),
       );
-      if (provider === "google" || provider === "facebook") {
+      if (
+        preAuthToken &&
+        (provider === "google" || provider === "facebook")
+      ) {
         this.open("login");
-        this._showTOTPChallenge(null, { oauthProvider: provider });
+        this._showTOTPChallenge(preAuthToken, { oauthProvider: provider });
+      } else {
+        this.open("login");
+        this._showError(
+          "Phiên xác minh OAuth không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.",
+        );
       }
       return;
     }
@@ -300,7 +309,7 @@ export class AuthController {
 
   _showTOTPChallenge(preAuthToken, { oauthProvider = null } = {}) {
     this._oauthTOTP = Boolean(oauthProvider);
-    if (!preAuthToken && !this._oauthTOTP) {
+    if (!preAuthToken) {
       this._showError(
         "Không thể khởi tạo xác minh 2FA. Vui lòng đăng nhập lại.",
       );
@@ -366,9 +375,10 @@ export class AuthController {
 
     if (submit) submit.disabled = true;
     try {
-      const result = this._oauthTOTP
-        ? await authService.verifyOAuthTOTP(token)
-        : await authService.verifyTOTP(this._preAuthToken, token);
+      const result = await authService.verifyTOTP(
+        this._preAuthToken,
+        token,
+      );
       this._preAuthToken = null;
       window.toast?.success(
         "Đăng nhập thành công",
