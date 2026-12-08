@@ -23,6 +23,7 @@ describe("loader", () => {
 
   afterEach(() => {
     window.location = originalLocation;
+    vi.useRealTimers();
     vi.clearAllMocks();
     document.body.innerHTML = "";
     vi.restoreAllMocks();
@@ -32,6 +33,51 @@ describe("loader", () => {
     new Promise((resolve) => setTimeout(resolve, 0));
 
   describe("loadComponent", () => {
+    it("shows loading feedback only after a request takes longer than the delay", async () => {
+      vi.useFakeTimers();
+      let resolveFetch;
+      global.fetch.mockReturnValue(
+        new Promise((resolve) => {
+          resolveFetch = resolve;
+        }),
+      );
+
+      const loading = loadComponent("test-container", "slow.html");
+      const container = document.getElementById("test-container");
+      expect(container.getAttribute("aria-busy")).toBe("true");
+      expect(container.classList.contains("is-loading")).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(160);
+      expect(container.classList.contains("is-loading")).toBe(true);
+
+      resolveFetch({ ok: true, text: async () => "<p>Ready</p>" });
+      await loading;
+
+      expect(container.classList.contains("is-loading")).toBe(false);
+      expect(container.hasAttribute("aria-busy")).toBe(false);
+    });
+
+    it("cleans up loading feedback when a request fails", async () => {
+      vi.useFakeTimers();
+      let rejectFetch;
+      global.fetch.mockReturnValue(
+        new Promise((resolve, reject) => {
+          rejectFetch = reject;
+        }),
+      );
+
+      const loading = loadComponent("test-container", "slow.html");
+      const container = document.getElementById("test-container");
+      await vi.advanceTimersByTimeAsync(160);
+      expect(container.classList.contains("is-loading")).toBe(true);
+
+      rejectFetch(new Error("Network error"));
+      await loading;
+
+      expect(container.classList.contains("is-loading")).toBe(false);
+      expect(container.hasAttribute("aria-busy")).toBe(false);
+    });
+
     it("should load and insert HTML when response ok", async () => {
       const mockHtml = "<div>Test</div>";
       global.fetch.mockResolvedValue({

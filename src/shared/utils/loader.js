@@ -1,4 +1,16 @@
 export async function loadComponent(elementId, filePath, callback = null) {
+  const element = document.getElementById(elementId);
+  const hadLoadingClass = element?.classList.contains("is-loading") ?? false;
+  const previousAriaBusy = element?.getAttribute("aria-busy");
+  let loadingTimer;
+
+  if (element) {
+    element.setAttribute("aria-busy", "true");
+    loadingTimer = setTimeout(() => {
+      element.classList.add("is-loading");
+    }, 160);
+  }
+
   try {
     const url = new URL(filePath, document.baseURI).href;
     console.log(`Loading: ${url}`);
@@ -8,19 +20,28 @@ export async function loadComponent(elementId, filePath, callback = null) {
       throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
     const html = await response.text();
-    const element = document.getElementById(elementId);
     if (element) {
       element.innerHTML = html;
       console.log(`Loaded: ${filePath}`);
       if (callback) callback();
       return html;
-    } else {
-      console.warn(`Element #${elementId} not found`);
-      return null;
     }
+
+    console.warn(`Element #${elementId} not found`);
+    return null;
   } catch (error) {
     console.error(`Error loading ${filePath}:`, error);
     return null;
+  } finally {
+    clearTimeout(loadingTimer);
+    if (element) {
+      if (!hadLoadingClass) element.classList.remove("is-loading");
+      if (previousAriaBusy === null) {
+        element.removeAttribute("aria-busy");
+      } else {
+        element.setAttribute("aria-busy", previousAriaBusy);
+      }
+    }
   }
 }
 
