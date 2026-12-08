@@ -256,6 +256,19 @@ describe("AuthController", () => {
     expect(() => controller.close()).not.toThrow();
   });
 
+  it("shows Google OAuth as a registration option and updates its label by mode", () => {
+    controller.setMode("register");
+
+    const options = document.getElementById("auth-oauth-options");
+    const googleButton = document.getElementById("auth-google-btn");
+    expect(options.classList.contains("hidden")).toBe(false);
+    expect(googleButton.hidden).toBe(false);
+    expect(googleButton.textContent).toContain("Đăng ký với Google");
+
+    controller.setMode("login");
+    expect(googleButton.textContent).toContain("Tiếp tục với Google");
+  });
+
   it("switches between login and registration labels and clears prior errors", () => {
     const error = document.getElementById("auth-error");
     error.textContent = "Previous error";
