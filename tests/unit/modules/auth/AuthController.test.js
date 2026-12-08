@@ -43,6 +43,7 @@ const renderAuthDom = () => {
     <span id="auth-switch-text"></span>
     <div id="auth-oauth-options">
       <button id="auth-google-btn" type="button"></button>
+      <button id="auth-google-register-btn" type="button" hidden></button>
       <button id="auth-facebook-btn" type="button" hidden></button>
     </div>
     <form id="auth-form">
@@ -199,12 +200,18 @@ describe("AuthController", () => {
     expect(window.location.hash).toBe("");
   });
 
-  it("starts Google and Facebook OAuth from the provider buttons", () => {
+  it("starts Google OAuth from the login and registration buttons", () => {
     document.getElementById("auth-google-btn").click();
-    document.getElementById("auth-facebook-btn").click();
+    document.getElementById("auth-google-register-btn").click();
 
     expect(authService.startOAuth).toHaveBeenNthCalledWith(1, "google");
-    expect(authService.startOAuth).toHaveBeenNthCalledWith(2, "facebook");
+    expect(authService.startOAuth).toHaveBeenNthCalledWith(2, "google");
+  });
+
+  it("starts Facebook OAuth from its provider button", () => {
+    document.getElementById("auth-facebook-btn").click();
+
+    expect(authService.startOAuth).toHaveBeenCalledExactlyOnceWith("facebook");
   });
 
   it("opens the account menu for authenticated users and logs out only from its action", () => {
@@ -256,17 +263,19 @@ describe("AuthController", () => {
     expect(() => controller.close()).not.toThrow();
   });
 
-  it("shows Google OAuth as a registration option and updates its label by mode", () => {
-    controller.setMode("register");
-
+  it("shows only the Google OAuth button matching the active auth mode", () => {
     const options = document.getElementById("auth-oauth-options");
-    const googleButton = document.getElementById("auth-google-btn");
+    const loginButton = document.getElementById("auth-google-btn");
+    const registerButton = document.getElementById("auth-google-register-btn");
+
+    controller.setMode("register");
     expect(options.classList.contains("hidden")).toBe(false);
-    expect(googleButton.hidden).toBe(false);
-    expect(googleButton.textContent).toContain("Đăng ký với Google");
+    expect(loginButton.hidden).toBe(true);
+    expect(registerButton.hidden).toBe(false);
 
     controller.setMode("login");
-    expect(googleButton.textContent).toContain("Tiếp tục với Google");
+    expect(loginButton.hidden).toBe(false);
+    expect(registerButton.hidden).toBe(true);
   });
 
   it("switches between login and registration labels and clears prior errors", () => {
@@ -275,6 +284,9 @@ describe("AuthController", () => {
     error.classList.remove("hidden");
 
     controller.setMode("register");
+    expect(document.getElementById("auth-password").autocomplete).toBe(
+      "new-password",
+    );
     expect(document.getElementById("auth-modal-title").textContent).toBe(
       "Tạo tài khoản",
     );
@@ -296,6 +308,9 @@ describe("AuthController", () => {
     expect(error.classList.contains("hidden")).toBe(true);
 
     controller.setMode("login");
+    expect(document.getElementById("auth-password").autocomplete).toBe(
+      "current-password",
+    );
     expect(document.getElementById("auth-modal-title").textContent).toBe(
       "Đăng nhập",
     );
