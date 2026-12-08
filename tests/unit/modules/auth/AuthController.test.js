@@ -158,8 +158,12 @@ describe("AuthController", () => {
     expect(accountClick).toHaveBeenCalledOnce();
   });
 
-  it("handles the OAuth 2FA callback without exposing a pre-auth token to JavaScript", () => {
-    window.history.replaceState(null, "", "/#oauth2fa=oauth-pre-auth&provider=google");
+  it("reads the OAuth challenge from the fragment and removes it from history", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/#oauth2fa=oauth-pre-auth&provider=google",
+    );
 
     controller._handleOAuthCallback();
 
@@ -409,7 +413,9 @@ describe("AuthController", () => {
   });
 
   it("completes OAuth TOTP using the HttpOnly challenge cookie flow", async () => {
-    controller._showTOTPChallenge("oauth-pre-auth", { oauthProvider: "google" });
+    controller._showTOTPChallenge("oauth-pre-auth", {
+      oauthProvider: "google",
+    });
 
     await controller.handleTOTPSubmit({ preventDefault: vi.fn() });
 
