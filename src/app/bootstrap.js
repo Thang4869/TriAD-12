@@ -244,9 +244,11 @@ export async function bootstrap() {
       productsRenderer,
       container.get("eventBus"),
     );
-    // Tải trang sản phẩm đầu tiên từ backend TRƯỚC khi phần còn lại của app
-    // (giỏ hàng, modal...) sẵn sàng, để tránh trạng thái "chưa có sản phẩm nào".
-    await productsController.init();
+    // Khởi chạy tải sản phẩm nền để API không chặn các chức năng còn lại.
+    // Controller và event listeners đã sẵn sàng trước khi dữ liệu được tải.
+    void productsController.init().catch((error) => {
+      Logger.error("Failed to initialize products:", error);
+    });
 
     container.register("productsRepository", productsRepository);
     container.register("productsService", productsService);
