@@ -41,9 +41,11 @@ function getCurrentPage() {
     reviews: "reviews",
     location: "location",
     contact: "contact",
+    support: "support",
     "admin-dashboard": "admin-dashboard",
     "admin-products": "admin-products",
     "admin-management": "admin-management",
+    "admin-support": "admin-support",
     "order-history": "order-history",
     profile: "profile",
     "order-detail": "order-detail",
@@ -153,6 +155,12 @@ function getComponentsForPage(page, router) {
         filePath: `${root}pages/contact-content.html`,
       },
     ],
+    support: [
+      {
+        elementId: "support-content",
+        filePath: `${root}pages/support-content.html`,
+      },
+    ],
     "admin-dashboard": [
       {
         elementId: "admin-dashboard-container",
@@ -169,6 +177,12 @@ function getComponentsForPage(page, router) {
       {
         elementId: "admin-management-container",
         filePath: `${root}pages/admin-management-content.html`,
+      },
+    ],
+    "admin-support": [
+      {
+        elementId: "admin-support-container",
+        filePath: `${root}pages/admin-support-content.html`,
       },
     ],
     profile: [
@@ -293,10 +307,18 @@ export async function bootstrap() {
         await import("../modules/admin/AdminProductController.js");
       await new AdminProductController().init();
     }
+    if (currentPage === "admin-support") {
+      const { AdminSupportController } = await import("../modules/support/AdminSupportController.js");
+      await new AdminSupportController().init();
+    }
     if (currentPage === "admin-management") {
       const { AdminManagementController } =
         await import("../modules/admin/AdminManagementController.js");
       await new AdminManagementController().init();
+    }
+    if (currentPage === "support") {
+      const { SupportController } = await import("../modules/support/SupportController.js");
+      new SupportController().init();
     }
     if (currentPage === "profile") {
       await new ProfileController().init();

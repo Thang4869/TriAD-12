@@ -117,6 +117,23 @@ export class AdminManagementController {
       void this.loadUsers();
     });
     root?.addEventListener("click", (event) => {
+      if (event.target.closest("[data-open-delete-confirm]")) {
+        document
+          .getElementById("admin-user-delete-confirm")
+          ?.classList.remove("hidden");
+        return;
+      }
+      if (event.target.closest("[data-cancel-delete-confirm]")) {
+        document
+          .getElementById("admin-user-delete-confirm")
+          ?.classList.add("hidden");
+        return;
+      }
+      const confirmDelete = event.target.closest("[data-confirm-delete-user]");
+      if (confirmDelete) {
+        void this.handleUserAction(confirmDelete);
+        return;
+      }
       if (event.target.closest("[data-close-user-detail]")) {
         document
           .getElementById("admin-user-detail-modal")
@@ -168,6 +185,7 @@ export class AdminManagementController {
     }
     if (
       action === "delete" &&
+      button.dataset.confirmed !== "true" &&
       !window.confirm(
         "Xóa mềm tài khoản này? Người dùng sẽ không thể đăng nhập; dữ liệu đơn hàng được giữ nguyên.",
       )
@@ -190,6 +208,16 @@ export class AdminManagementController {
         "Thao tác quản lý tài khoản đã hoàn tất.",
       );
       await this.loadUsers();
+      if (action === "delete") {
+        document
+          .getElementById("admin-user-detail-modal")
+          ?.classList.add("hidden");
+      } else if (
+        action === "restore" &&
+        button.closest("#admin-user-detail-content")
+      ) {
+        await this.showUserDetails(userId);
+      }
     } catch (error) {
       window.toast?.error(
         "Không thể cập nhật",
@@ -207,6 +235,11 @@ export class AdminManagementController {
     modal.classList.remove("hidden");
     try {
       const user = await this.service.getUser(userId);
+      const isDeleted = Boolean(user.deletedAt);
+      const isLocked = Boolean(user.isSuspended) && !isDeleted;
+      const currentUserId = authService.getCurrentUser()?.id;
+      const canManageAccount =
+        user.role !== "ADMIN" && user.id !== currentUserId;
       const fields = [
         [
           "Họ tên",
@@ -215,6 +248,10 @@ export class AdminManagementController {
         ["Email", user.email],
         ["Số điện thoại", user.phone || "—"],
         ["Vai trò", user.role],
+        [
+          "Trạng thái tài khoản",
+          isDeleted ? "Đã xóa mềm" : isLocked ? "Đã khóa" : "Hoạt động",
+        ],
         ["Email xác minh", user.isVerified ? "Đã xác minh" : "Chưa xác minh"],
         ["Xác thực hai bước", user.is2FAEnabled ? "Đã bật" : "Chưa bật"],
         ["Đơn hàng", Number(user._count?.orders || 0)],
@@ -222,6 +259,22 @@ export class AdminManagementController {
         ["Ngày tạo", formatDate(user.createdAt)],
         ["Cập nhật gần nhất", formatDate(user.updatedAt)],
       ];
+      const accountAction = !canManageAccount
+        ? ""
+        : isDeleted
+          ? `<button type="button" data-user-action="restore" data-user-id="${escapeHtml(user.id)}" class="rounded-lg border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">Khôi phục tài khoản</button>`
+          : `<button type="button" data-open-delete-confirm class="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">Xóa mềm tài khoản</button>`;
+      const deleteConfirmation =
+        canManageAccount && !isDeleted
+          ? `<div id="admin-user-delete-confirm" class="hidden mt-4 rounded-xl border border-red-200 bg-red-50 p-4" role="alertdialog" aria-labelledby="admin-user-delete-title" aria-describedby="admin-user-delete-description">
+              <h5 id="admin-user-delete-title" class="font-semibold text-red-800">Xác nhận xóa mềm tài khoản</h5>
+              <p id="admin-user-delete-description" class="mt-1 text-sm text-red-700">Tài khoản sẽ không thể đăng nhập. Đơn hàng, đánh giá và nhật ký hoạt động vẫn được giữ lại. Bạn có thể khôi phục tài khoản sau đó.</p>
+              <div class="mt-3 flex flex-wrap justify-end gap-2">
+                <button type="button" data-cancel-delete-confirm class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">Hủy</button>
+                <button type="button" data-confirm-delete-user data-user-action="delete" data-confirmed="true" data-user-id="${escapeHtml(user.id)}" class="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700">Xác nhận xóa mềm</button>
+              </div>
+            </div>`
+          : "";
       content.innerHTML =
         '<dl class="grid gap-4 sm:grid-cols-2">' +
         fields
@@ -234,7 +287,9 @@ export class AdminManagementController {
               "</dd></div>",
           )
           .join("") +
-        "</dl>";
+        `</dl>
+          ${accountAction ? `<div class="mt-6 border-t border-slate-100 pt-4">${accountAction}</div>` : ""}
+          ${deleteConfirmation}`;
     } catch (error) {
       content.textContent =
         error?.message || "Không thể tải thông tin tài khoản.";

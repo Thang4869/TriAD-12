@@ -263,7 +263,9 @@ export class AuthController {
       this._showError(
         error === "oauth_unavailable"
           ? "Phương thức đăng nhập này hiện chưa được bật."
-          : error === "email_verification_required"
+          : error === "account_recovery_required"
+            ? "Tài khoản này đã bị xóa mềm. Vui lòng gửi yêu cầu khôi phục tại Trung tâm hỗ trợ; không thể đăng ký tài khoản mới bằng email này."
+            : error === "email_verification_required"
             ? "Nhà cung cấp chưa xác minh quyền sở hữu email. Nếu đây là tài khoản mới, hãy kiểm tra hộp thư; nếu email đã có tài khoản, hãy đăng nhập bằng phương thức hiện có. TriAD không tự động liên kết tài khoản."
             : "Đăng nhập OAuth không thành công. Vui lòng thử lại.",
       );

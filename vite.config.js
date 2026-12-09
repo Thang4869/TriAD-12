@@ -67,6 +67,20 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
     rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("/src/modules/admin/") || id.includes("/src/modules/support/")) {
+            return "admin-support";
+          }
+          if (
+            id.includes("/src/modules/auth/") ||
+            id.includes("/src/app/services/ScrollRevealService.js") ||
+            id.includes("/src/app/HeaderService.js")
+          ) {
+            return "app-services";
+          }
+        },
+      },
       input: {
         main: resolve(import.meta.dirname, "index.html"),
         verifyEmail: resolve(import.meta.dirname, "verify-email.html"),
@@ -74,6 +88,7 @@ export default defineConfig({
         blog: resolve(import.meta.dirname, "pages/blog.html"),
         blogDetail: resolve(import.meta.dirname, "pages/blog-detail.html"),
         contact: resolve(import.meta.dirname, "pages/contact.html"),
+        support: resolve(import.meta.dirname, "pages/support.html"),
         location: resolve(import.meta.dirname, "pages/location.html"),
         privacyPolicy: resolve(
           import.meta.dirname,
@@ -91,6 +106,7 @@ export default defineConfig({
         ),
         adminProducts: resolve(import.meta.dirname, "pages/admin-products.html"),
         adminManagement: resolve(import.meta.dirname, "pages/admin-management.html"),
+        adminSupport: resolve(import.meta.dirname, "pages/admin-support.html"),
         orderHistory: resolve(import.meta.dirname, "pages/order-history.html"),
         orderDetail: resolve(import.meta.dirname, "pages/order-detail.html"),
         profile: resolve(import.meta.dirname, "pages/profile.html"),
