@@ -61,6 +61,7 @@ const renderAuthDom = () => {
           <span></span><span></span><span></span><span></span><span></span><span></span>
         </div>
         <input id="auth-totp-code" value="123456">
+        <button id="auth-totp-clear" type="button"></button>
       </div>
       <button id="auth-totp-submit"></button>
       <button id="auth-totp-back" type="button"></button>
@@ -162,11 +163,7 @@ describe("AuthController", () => {
   });
 
   it("reads a non-secret OAuth TOTP marker and removes it from history", () => {
-    window.history.replaceState(
-      null,
-      "",
-      "/#oauth2fa=1&provider=google",
-    );
+    window.history.replaceState(null, "", "/#oauth2fa=1&provider=google");
 
     controller._handleOAuthCallback();
 
@@ -423,10 +420,75 @@ describe("AuthController", () => {
     ).toBe("123456");
   });
 
+  it("clears OTP digits and feedback when the user returns to login", () => {
+    controller._showTOTPChallenge("pre-auth");
+    const input = document.getElementById("auth-totp-code");
+    input.value = "654321";
+    controller._showError("M? kh?ng ch?nh x?c");
+    document.getElementById("auth-totp-back").click();
+    expect(input.value).toBe("");
+    expect(
+      document.getElementById("auth-error").classList.contains("hidden"),
+    ).toBe(true);
+    expect(controller._preAuthToken).toBeNull();
+    expect(controller._oauthTOTP).toBe(false);
+  });
+
+  it("starts a fresh challenge with an empty OTP after a previous attempt", () => {
+    controller._showTOTPChallenge("first-challenge");
+    document.getElementById("auth-totp-code").value = "123456";
+    controller._resetTOTPChallenge();
+    controller._showTOTPChallenge("second-challenge");
+    expect(document.getElementById("auth-totp-code").value).toBe("");
+    expect(controller._preAuthToken).toBe("second-challenge");
+  });
+
+  it("replaces all six rejected digits when the user types a seventh digit", async () => {
+    authService.verifyTOTP.mockRejectedValueOnce(
+      new ApiError("Invalid OTP", 401),
+    );
+    controller._showTOTPChallenge("pre-auth");
+    const input = document.getElementById("auth-totp-code");
+    input.value = "123456";
+    await controller.handleTOTPSubmit({ preventDefault: vi.fn() });
+    input.value = "1234567";
+    input.dispatchEvent(
+      new InputEvent("input", {
+        bubbles: true,
+        data: "7",
+        inputType: "insertText",
+      }),
+    );
+    expect(input.value).toBe("7");
+    expect(
+      Array.from(
+        document.querySelectorAll("#auth-totp-control .auth-otp-cells span"),
+      )
+        .map((cell) => cell.textContent)
+        .join(""),
+    ).toBe("7");
+    expect(document.getElementById("auth-error").textContent).toContain(
+      "Invalid OTP",
+    );
+  });
+
+  it("clears the OTP and error when the clear-code control is clicked", () => {
+    controller._showTOTPChallenge("pre-auth");
+    const input = document.getElementById("auth-totp-code");
+    input.value = "123456";
+    controller._showError("Expired code");
+    document.getElementById("auth-totp-clear").click();
+    expect(input.value).toBe("");
+    expect(
+      document.getElementById("auth-error").classList.contains("hidden"),
+    ).toBe(true);
+  });
+
   it("completes login after a valid TOTP challenge", async () => {
     const pending = vi.fn();
     controller._pendingAction = pending;
     controller._showTOTPChallenge("pre-auth");
+    document.getElementById("auth-totp-code").value = "123456";
 
     await controller.handleTOTPSubmit({ preventDefault: vi.fn() });
 
@@ -446,6 +508,7 @@ describe("AuthController", () => {
     controller._showTOTPChallenge(null, {
       oauthProvider: "google",
     });
+    document.getElementById("auth-totp-code").value = "123456";
 
     await controller.handleTOTPSubmit({ preventDefault: vi.fn() });
 
@@ -538,7 +601,9 @@ describe("AuthController", () => {
     const admin = document.getElementById("admin-nav-link");
     const mobileAdmin = document.getElementById("mobile-admin-nav-link");
     const supportStaff = document.getElementById("support-staff-nav-link");
-    const mobileSupportStaff = document.getElementById("mobile-support-staff-nav-link");
+    const mobileSupportStaff = document.getElementById(
+      "mobile-support-staff-nav-link",
+    );
 
     controller.updateHeaderUI();
     expect(label.textContent).toBe("Đăng nhập");

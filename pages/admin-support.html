@@ -1,15 +1,66 @@
 <!doctype html>
-<html lang="vi">
-<head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Support Desk | TriAD</title><link rel="icon" href="/favicon-32.png"><link rel="stylesheet" href="../src/styles/main.css">
-</head>
-<body class="antialiased text-brand-dark">
-<div id="header-container"></div>
-<main class="min-h-screen bg-slate-50 py-12"><div class="mx-auto max-w-7xl px-4">
-<div class="mb-8"><p class="text-sm uppercase tracking-widest text-brand-accent">Operations</p><h1 class="mt-2 text-3xl font-bold">Support Desk</h1><p class="mt-2 text-slate-500">Tiếp nhận, phân loại và xử lý yêu cầu hỗ trợ.</p></div>
-<div id="admin-support-container"></div>
-</div></main>
-<div id="footer-container"></div><div id="toast-container" class="fixed right-4 top-20 z-50 space-y-2 pointer-events-none"></div><div id="auth-modal-container"></div>
-<script type="module" src="../src/index.js"></script>
-</body></html>
+<html lang="vi" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Support Desk | TriAD</title>
+    <link rel="icon" type="image/png" href="/favicon-32.png" />
+    <link rel="stylesheet" href="../src/styles/main.css" />
+    <meta
+      name="description"
+      content="Không gian vận hành và xử lý yêu cầu hỗ trợ TriAD."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/fill/style.css"
+    />
+  </head>
+  <body class="antialiased text-brand-dark">
+    <div id="header-container"></div>
+    <div id="page-content" class="min-h-[55vh] bg-slate-50">
+      <main class="py-14 sm:py-16">
+        <div class="mx-auto max-w-7xl px-4">
+          <header class="mb-10 text-center">
+            <span
+              class="text-xs font-bold uppercase tracking-[.16em] text-blue-500"
+              ><i class="ph ph-headset" aria-hidden="true"></i> TRIAD /
+              SUPPORT</span
+            >
+            <h1 class="mt-3 text-4xl font-bold tracking-tight text-slate-900">
+              Support Desk
+            </h1>
+            <p class="mx-auto mt-3 max-w-2xl text-slate-500">
+              Tiếp nhận, phân loại và xử lý yêu cầu hỗ trợ tập trung.
+            </p>
+          </header>
+          <div id="admin-support-container"></div>
+        </div>
+      </main>
+    </div>
+    <div id="footer-container"></div>
+    <div
+      id="toast-container"
+      class="fixed top-20 right-4 z-50 space-y-2 pointer-events-none"
+    ></div>
+    <div id="cart-drawer-container"></div>
+    <div id="product-modal-container"></div>
+    <div id="checkout-modal-container"></div>
+    <div id="success-modal-container"></div>
+    <div id="auth-modal-container"></div>
+    <div
+      id="cart-overlay"
+      class="fixed inset-0 bg-black/40 z-[60] hidden opacity-0 transition-opacity duration-300"
+    ></div>
+    <script type="module" src="../src/index.js"></script>
+  </body>
+</html>
