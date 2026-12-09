@@ -15,6 +15,7 @@ export class AuthController {
     this._pendingAction = null;
     this._preAuthToken = null;
     this._oauthTOTP = false;
+    this._totpRetryReady = false;
     this.setupEventListeners();
     this.updateHeaderUI();
     this._handleOAuthCallback();
@@ -104,12 +105,32 @@ export class AuthController {
 
     document.getElementById("auth-totp-back")?.addEventListener("click", () => {
       this._resetTOTPChallenge();
+      this._clearError();
     });
+    document
+      .getElementById("auth-totp-clear")
+      ?.addEventListener("click", () => {
+        const input = document.getElementById("auth-totp-code");
+        if (!input) return;
+        input.value = "";
+        this._totpRetryReady = false;
+        this._syncTotpCells();
+        this._clearError();
+        input.focus();
+      });
 
     const totpInput = document.getElementById("auth-totp-code");
-    totpInput?.addEventListener("input", () => {
-      const normalized = totpInput.value.replace(/\D/g, "").slice(0, 6);
-      if (totpInput.value !== normalized) totpInput.value = normalized;
+    totpInput?.addEventListener("input", (event) => {
+      const normalized = totpInput.value.replace(/\D/g, "");
+      if (this._totpRetryReady && normalized.length > 6) {
+        const typedDigit = String(event.data || "")
+          .replace(/\D/g, "")
+          .slice(-1);
+        totpInput.value = typedDigit || normalized.slice(-1);
+        this._totpRetryReady = false;
+      } else {
+        totpInput.value = normalized.slice(0, 6);
+      }
       this._syncTotpCells();
     });
 
@@ -265,8 +286,8 @@ export class AuthController {
           : error === "account_recovery_required"
             ? "Tài khoản này đã bị xóa mềm. Vui lòng gửi yêu cầu khôi phục tại Trung tâm hỗ trợ; không thể đăng ký tài khoản mới bằng email này."
             : error === "email_verification_required"
-            ? "Nhà cung cấp chưa xác minh quyền sở hữu email. Nếu đây là tài khoản mới, hãy kiểm tra hộp thư; nếu email đã có tài khoản, hãy đăng nhập bằng phương thức hiện có. TriAD không tự động liên kết tài khoản."
-            : "Đăng nhập OAuth không thành công. Vui lòng thử lại.",
+              ? "Nhà cung cấp chưa xác minh quyền sở hữu email. Nếu đây là tài khoản mới, hãy kiểm tra hộp thư; nếu email đã có tài khoản, hãy đăng nhập bằng phương thức hiện có. TriAD không tự động liên kết tài khoản."
+              : "Đăng nhập OAuth không thành công. Vui lòng thử lại.",
       );
     }
   }
@@ -334,6 +355,11 @@ export class AuthController {
   }
 
   _showTOTPChallenge(preAuthToken, { oauthProvider = null } = {}) {
+    this._totpRetryReady = false;
+    const codeInput = document.getElementById("auth-totp-code");
+    if (codeInput) codeInput.value = "";
+    this._syncTotpCells();
+    this._clearError();
     this._oauthTOTP = Boolean(oauthProvider);
     if (!preAuthToken && !this._oauthTOTP) {
       this._showError(
@@ -357,9 +383,12 @@ export class AuthController {
   _resetTOTPChallenge() {
     this._preAuthToken = null;
     this._oauthTOTP = false;
+    this._totpRetryReady = false;
     const form = document.getElementById("auth-totp-form");
     form?.classList.add("hidden");
     form?.reset();
+    const codeInput = document.getElementById("auth-totp-code");
+    if (codeInput) codeInput.value = "";
     this._syncTotpCells();
     document.getElementById("auth-form")?.classList.remove("hidden");
     document.getElementById("auth-oauth-options")?.classList.remove("hidden");
@@ -417,7 +446,9 @@ export class AuthController {
         error instanceof ApiError
           ? error.message
           : "Không thể xác minh mã. Vui lòng thử lại.";
+      this._totpRetryReady = true;
       this._showError(message);
+      document.getElementById("auth-totp-code")?.focus();
     } finally {
       if (submit) submit.disabled = false;
     }
@@ -480,7 +511,9 @@ export class AuthController {
     const adminLink = document.getElementById("admin-nav-link");
     const mobileAdminLink = document.getElementById("mobile-admin-nav-link");
     const supportStaffLink = document.getElementById("support-staff-nav-link");
-    const mobileSupportStaffLink = document.getElementById("mobile-support-staff-nav-link");
+    const mobileSupportStaffLink = document.getElementById(
+      "mobile-support-staff-nav-link",
+    );
     adminLink?.classList.toggle("hidden", !isAdmin);
     mobileAdminLink?.classList.toggle("hidden", !isAdmin);
     supportStaffLink?.classList.toggle("hidden", !isSupportStaff);

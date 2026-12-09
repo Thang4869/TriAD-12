@@ -1,13 +1,179 @@
-<section class="grid gap-8 lg:grid-cols-2">
-<div class="rounded-2xl bg-white p-6 shadow-sm"><h2 class="text-xl font-bold">Gửi yêu cầu hỗ trợ</h2><p class="mt-2 text-sm text-slate-500">Không cần đăng nhập. Hãy cung cấp thông tin chính xác để chúng tôi xác minh.</p>
-<form id="support-create-form" class="mt-6 space-y-4">
-<div class="grid gap-3 sm:grid-cols-2"><input name="name" required minlength="2" maxlength="120" placeholder="Họ và tên" class="w-full rounded-lg border p-3"><input name="email" type="email" required placeholder="Email liên hệ" class="w-full rounded-lg border p-3"></div>
-<input name="phone" maxlength="30" placeholder="Số điện thoại (không bắt buộc)" class="w-full rounded-lg border p-3">
-<select name="type" required class="w-full rounded-lg border p-3"><option value="">Chọn loại yêu cầu</option><option value="ACCOUNT_RECOVERY">Khôi phục tài khoản</option><option value="ORDER_REFUND">Hoàn tiền</option><option value="RETURN">Trả hàng / đổi hàng</option><option value="VOUCHER">Voucher và ưu đãi</option><option value="OTHER">Yêu cầu khác</option></select>
-<input name="relatedEmail" type="email" placeholder="Email tài khoản liên quan (nếu có)" class="w-full rounded-lg border p-3"><input name="orderNumber" maxlength="80" placeholder="Mã đơn hàng (nếu có)" class="w-full rounded-lg border p-3">
-<input name="subject" required minlength="5" maxlength="160" placeholder="Tiêu đề yêu cầu" class="w-full rounded-lg border p-3"><textarea name="description" required minlength="20" maxlength="5000" rows="5" placeholder="Mô tả chi tiết vấn đề (ít nhất 20 ký tự)" class="w-full rounded-lg border p-3"></textarea>
-<button type="submit" class="w-full rounded-lg bg-black px-5 py-3 font-semibold text-white">Gửi phiếu hỗ trợ</button></form><div id="support-create-result" class="mt-5" aria-live="polite"></div></div>
-<div class="rounded-2xl bg-white p-6 shadow-sm"><h2 class="text-xl font-bold">Tra cứu yêu cầu</h2><p class="mt-2 text-sm text-slate-500">Nhập mã phiếu và mã truy cập bí mật đã nhận khi gửi yêu cầu.</p>
-<form id="support-lookup-form" class="mt-6 space-y-3"><input name="ticketNumber" required placeholder="Mã phiếu, ví dụ SUP-2026-AB12CD34" class="w-full rounded-lg border p-3"><input name="accessToken" required minlength="32" placeholder="Mã truy cập bí mật" class="w-full rounded-lg border p-3"><button type="submit" class="w-full rounded-lg border border-slate-300 px-5 py-3 font-semibold">Tra cứu phiếu</button></form>
-<div id="support-ticket-result" class="mt-5" aria-live="polite"></div><div class="mt-8 rounded-xl bg-slate-50 p-4 text-sm text-slate-600"><strong>Lưu ý bảo mật</strong><p class="mt-1">TriAD không yêu cầu mật khẩu hoặc mã OTP đăng nhập qua phiếu hỗ trợ. Yêu cầu khôi phục tài khoản cần xác minh quyền sở hữu riêng.</p></div></div>
+<section
+  class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2"
+  aria-label="Các lựa chọn hỗ trợ"
+>
+  <article
+    class="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
+  >
+    <div class="flex items-center gap-4">
+      <span
+        class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-slate-900 text-xl text-white"
+        ><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i
+      ></span>
+      <div>
+        <p class="text-xs font-bold uppercase tracking-widest text-blue-500">
+          GỬI YÊU CẦU
+        </p>
+        <h2 class="mt-1 text-xl font-bold text-slate-900">
+          Chúng tôi có thể giúp gì?
+        </h2>
+      </div>
+    </div>
+    <p class="my-4 text-sm leading-7 text-slate-500">
+      Không cần đăng nhập. Hãy cung cấp thông tin chính xác để đội ngũ TriAD xác
+      minh và hỗ trợ.
+    </p>
+    <form id="support-create-form" class="grid gap-4">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label class="grid gap-2 text-sm font-semibold text-slate-700"
+          >Họ và tên<input
+            name="name"
+            required
+            minlength="2"
+            maxlength="120"
+            placeholder="Nguyễn Văn A"
+            autocomplete="name"
+            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none transition focus:border-blue-400"
+        /></label>
+        <label class="grid gap-2 text-sm font-semibold text-slate-700"
+          >Email liên hệ<input
+            name="email"
+            type="email"
+            required
+            placeholder="you@example.com"
+            autocomplete="email"
+            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none transition focus:border-blue-400"
+        /></label>
+      </div>
+      <label class="grid gap-2 text-sm font-semibold text-slate-700"
+        >Số điện thoại
+        <span class="font-normal text-slate-400">(không bắt buộc)</span
+        ><input
+          name="phone"
+          maxlength="30"
+          placeholder="Số điện thoại liên hệ"
+          autocomplete="tel"
+          class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none transition focus:border-blue-400"
+      /></label>
+      <label class="grid gap-2 text-sm font-semibold text-slate-700"
+        >Loại yêu cầu<select
+          name="type"
+          required
+          class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-400"
+        >
+          <option value="">Chọn loại yêu cầu</option>
+          <option value="ACCOUNT_RECOVERY">Khôi phục tài khoản</option>
+          <option value="ORDER_REFUND">Hoàn tiền</option>
+          <option value="RETURN">Trả hàng / đổi hàng</option>
+          <option value="VOUCHER">Voucher và ưu đãi</option>
+          <option value="OTHER">Yêu cầu khác</option>
+        </select></label
+      >
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label class="grid gap-2 text-sm font-semibold text-slate-700"
+          >Email tài khoản liên quan
+          <span class="font-normal text-slate-400">(nếu có)</span
+          ><input
+            name="relatedEmail"
+            type="email"
+            placeholder="Email tài khoản"
+            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-400"
+        /></label>
+        <label class="grid gap-2 text-sm font-semibold text-slate-700"
+          >Mã đơn hàng <span class="font-normal text-slate-400">(nếu có)</span
+          ><input
+            name="orderNumber"
+            maxlength="80"
+            placeholder="Ví dụ: ORD-2026-001"
+            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-400"
+        /></label>
+      </div>
+      <label class="grid gap-2 text-sm font-semibold text-slate-700"
+        >Tiêu đề yêu cầu<input
+          name="subject"
+          required
+          minlength="5"
+          maxlength="160"
+          placeholder="Tóm tắt vấn đề bạn gặp phải"
+          class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-400"
+      /></label>
+      <label class="grid gap-2 text-sm font-semibold text-slate-700"
+        >Mô tả chi tiết<textarea
+          name="description"
+          required
+          minlength="20"
+          maxlength="5000"
+          rows="5"
+          placeholder="Mô tả vấn đề (ít nhất 20 ký tự)..."
+          class="w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-400"
+        ></textarea>
+      </label>
+      <button
+        type="submit"
+        class="flex min-h-12 items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-700"
+      >
+        <i class="ph ph-paper-plane-right" aria-hidden="true"></i> Gửi phiếu hỗ
+        trợ
+      </button>
+    </form>
+    <div id="support-create-result" class="mt-4" aria-live="polite"></div>
+  </article>
+  <article
+    class="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
+  >
+    <div class="flex items-center gap-4">
+      <span
+        class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-blue-50 text-xl text-blue-600"
+        ><i class="ph ph-magnifying-glass" aria-hidden="true"></i
+      ></span>
+      <div>
+        <p class="text-xs font-bold uppercase tracking-widest text-blue-500">
+          THEO DÕI TIẾN ĐỘ
+        </p>
+        <h2 class="mt-1 text-xl font-bold text-slate-900">Tra cứu yêu cầu</h2>
+      </div>
+    </div>
+    <p class="my-4 text-sm leading-7 text-slate-500">
+      Nhập mã phiếu và mã truy cập bí mật đã nhận khi gửi yêu cầu để xem cập
+      nhật mới nhất.
+    </p>
+    <form id="support-lookup-form" class="grid gap-4">
+      <label class="grid gap-2 text-sm font-semibold text-slate-700"
+        >Mã phiếu hỗ trợ<input
+          name="ticketNumber"
+          required
+          placeholder="SUP-2026-AB12CD34"
+          autocomplete="off"
+          class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-400"
+      /></label>
+      <label class="grid gap-2 text-sm font-semibold text-slate-700"
+        >Mã truy cập bí mật<input
+          name="accessToken"
+          required
+          minlength="32"
+          placeholder="Nhập mã truy cập"
+          autocomplete="off"
+          class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-400"
+      /></label>
+      <button
+        type="submit"
+        class="flex min-h-12 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-50"
+      >
+        <i class="ph ph-arrow-right" aria-hidden="true"></i> Tra cứu phiếu
+      </button>
+    </form>
+    <div id="support-ticket-result" class="mt-4" aria-live="polite"></div>
+    <aside
+      class="mt-8 flex gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4 text-blue-800"
+    >
+      <i class="ph ph-shield-check text-xl" aria-hidden="true"></i>
+      <div>
+        <strong class="text-sm">Bảo mật tài khoản của bạn</strong>
+        <p class="mt-1 text-xs leading-6 text-blue-700">
+          TriAD không yêu cầu mật khẩu hoặc mã OTP đăng nhập qua phiếu hỗ trợ.
+          Yêu cầu khôi phục tài khoản cần xác minh quyền sở hữu riêng.
+        </p>
+      </div>
+    </aside>
+  </article>
 </section>
