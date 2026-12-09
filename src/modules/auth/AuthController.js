@@ -459,6 +459,7 @@ export class AuthController {
     btn.setAttribute("aria-expanded", "false");
 
     const isAdmin = user?.role === "ADMIN";
+    const isSupportStaff = isAdmin || user?.role === "SUPPORT";
     const menu = document.getElementById("account-menu");
     const menuName = document.getElementById("account-menu-name");
     const menuEmail = document.getElementById("account-menu-email");
@@ -478,8 +479,12 @@ export class AuthController {
 
     const adminLink = document.getElementById("admin-nav-link");
     const mobileAdminLink = document.getElementById("mobile-admin-nav-link");
+    const supportStaffLink = document.getElementById("support-staff-nav-link");
+    const mobileSupportStaffLink = document.getElementById("mobile-support-staff-nav-link");
     adminLink?.classList.toggle("hidden", !isAdmin);
     mobileAdminLink?.classList.toggle("hidden", !isAdmin);
+    supportStaffLink?.classList.toggle("hidden", !isSupportStaff);
+    mobileSupportStaffLink?.classList.toggle("hidden", !isSupportStaff);
   }
 
   _showError(message) {

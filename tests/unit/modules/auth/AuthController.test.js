@@ -73,6 +73,8 @@ const renderAuthDom = () => {
     </div>
     <a id="admin-nav-link"></a>
     <a id="mobile-admin-nav-link"></a>
+    <a id="support-staff-nav-link" class="hidden"></a>
+    <a id="mobile-support-staff-nav-link" class="hidden"></a>
   `;
 };
 
@@ -535,12 +537,16 @@ describe("AuthController", () => {
     const label = document.getElementById("account-btn-label");
     const admin = document.getElementById("admin-nav-link");
     const mobileAdmin = document.getElementById("mobile-admin-nav-link");
+    const supportStaff = document.getElementById("support-staff-nav-link");
+    const mobileSupportStaff = document.getElementById("mobile-support-staff-nav-link");
 
     controller.updateHeaderUI();
     expect(label.textContent).toBe("Đăng nhập");
     expect(account.title).toBe("Đăng nhập");
     expect(admin.classList.contains("hidden")).toBe(true);
     expect(mobileAdmin.classList.contains("hidden")).toBe(true);
+    expect(supportStaff.classList.contains("hidden")).toBe(true);
+    expect(mobileSupportStaff.classList.contains("hidden")).toBe(true);
 
     authService.getCurrentUser.mockReturnValue({
       email: "admin@example.com",
@@ -569,6 +575,8 @@ describe("AuthController", () => {
     ).toBe(false);
     expect(admin.classList.contains("hidden")).toBe(false);
     expect(mobileAdmin.classList.contains("hidden")).toBe(false);
+    expect(supportStaff.classList.contains("hidden")).toBe(false);
+    expect(mobileSupportStaff.classList.contains("hidden")).toBe(false);
 
     authService.getCurrentUser.mockReturnValue({
       firstName: "Admin",
@@ -577,6 +585,19 @@ describe("AuthController", () => {
     });
     controller.updateHeaderUI();
     expect(label.textContent).toBe("Admin");
+    expect(admin.classList.contains("hidden")).toBe(true);
+    expect(mobileAdmin.classList.contains("hidden")).toBe(true);
+    expect(supportStaff.classList.contains("hidden")).toBe(true);
+    expect(mobileSupportStaff.classList.contains("hidden")).toBe(true);
+
+    authService.getCurrentUser.mockReturnValue({
+      firstName: "Support Agent",
+      email: "support@example.com",
+      role: "SUPPORT",
+    });
+    controller.updateHeaderUI();
+    expect(supportStaff.classList.contains("hidden")).toBe(false);
+    expect(mobileSupportStaff.classList.contains("hidden")).toBe(false);
     expect(admin.classList.contains("hidden")).toBe(true);
     expect(mobileAdmin.classList.contains("hidden")).toBe(true);
   });
