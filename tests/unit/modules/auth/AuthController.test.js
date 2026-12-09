@@ -159,17 +159,17 @@ describe("AuthController", () => {
     expect(accountClick).toHaveBeenCalledOnce();
   });
 
-  it("reads the OAuth challenge from the fragment and removes it from history", () => {
+  it("reads a non-secret OAuth TOTP marker and removes it from history", () => {
     window.history.replaceState(
       null,
       "",
-      "/#oauth2fa=oauth-pre-auth&provider=google",
+      "/#oauth2fa=1&provider=google",
     );
 
     controller._handleOAuthCallback();
 
     expect(controller._oauthTOTP).toBe(true);
-    expect(controller._preAuthToken).toBe("oauth-pre-auth");
+    expect(controller._preAuthToken).toBeNull();
     expect(
       document.getElementById("auth-totp-form").classList.contains("hidden"),
     ).toBe(false);
@@ -440,18 +440,18 @@ describe("AuthController", () => {
     expect(controller._preAuthToken).toBeNull();
   });
 
-  it("completes OAuth TOTP using the HttpOnly challenge cookie flow", async () => {
-    controller._showTOTPChallenge("oauth-pre-auth", {
+  it("completes OAuth TOTP using only the HttpOnly challenge cookie", async () => {
+    controller._showTOTPChallenge(null, {
       oauthProvider: "google",
     });
 
     await controller.handleTOTPSubmit({ preventDefault: vi.fn() });
 
-    expect(authService.verifyTOTP).toHaveBeenCalledExactlyOnceWith(
-      "oauth-pre-auth",
+    expect(authService.verifyOAuthTOTP).toHaveBeenCalledExactlyOnceWith(
       "123456",
     );
-    expect(authService.verifyOAuthTOTP).not.toHaveBeenCalled();
+    expect(authService.verifyTOTP).not.toHaveBeenCalled();
+    expect(controller._preAuthToken).toBeNull();
     expect(window.toast.success).toHaveBeenCalledWith(
       "Đăng nhập thành công",
       "Chào mừng User!",

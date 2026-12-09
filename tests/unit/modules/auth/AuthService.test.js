@@ -111,6 +111,24 @@ describe("AuthService", () => {
     expect(getCsrfToken()).toBe("totp-csrf-token");
   });
 
+  it("verifies OAuth TOTP without sending a challenge token in the request body", async () => {
+    const user = { id: "oauth-totp-user", email: "oauth@example.com" };
+    api.post.mockResolvedValue({
+      user,
+      csrfToken: "oauth-totp-csrf-token",
+    });
+
+    await expect(service.verifyOAuthTOTP("123456")).resolves.toEqual({
+      user,
+    });
+
+    expect(api.post).toHaveBeenCalledExactlyOnceWith("/auth/verify-totp", {
+      token: "123456",
+    });
+    expect(service.getCurrentUser()).toEqual(user);
+    expect(getCsrfToken()).toBe("oauth-totp-csrf-token");
+  });
+
   it("requests a new verification email without authenticating", async () => {
     const response = {
       message: "If that account exists, an email will be sent.",

@@ -231,17 +231,16 @@ export class AuthController {
       return;
     }
 
-    if (fragment.has("oauth2fa")) {
-      const preAuthToken = fragment.get("oauth2fa");
+    if (fragment.get("oauth2fa") === "1") {
       const provider = fragment.get("provider");
       window.history.replaceState(
         null,
         "",
         (window.location.pathname || "/") + (window.location.search || ""),
       );
-      if (preAuthToken && (provider === "google" || provider === "facebook")) {
+      if (provider === "google" || provider === "facebook") {
         this.open("login");
-        this._showTOTPChallenge(preAuthToken, { oauthProvider: provider });
+        this._showTOTPChallenge(null, { oauthProvider: provider });
       } else {
         this.open("login");
         this._showError(
@@ -336,14 +335,14 @@ export class AuthController {
 
   _showTOTPChallenge(preAuthToken, { oauthProvider = null } = {}) {
     this._oauthTOTP = Boolean(oauthProvider);
-    if (!preAuthToken) {
+    if (!preAuthToken && !this._oauthTOTP) {
       this._showError(
         "Không thể khởi tạo xác minh 2FA. Vui lòng đăng nhập lại.",
       );
       return;
     }
 
-    this._preAuthToken = preAuthToken;
+    this._preAuthToken = this._oauthTOTP ? null : preAuthToken;
     document.getElementById("auth-oauth-options")?.classList.add("hidden");
     document.getElementById("auth-form")?.classList.add("hidden");
     document.getElementById("auth-switch-container")?.classList.add("hidden");
@@ -400,7 +399,9 @@ export class AuthController {
 
     if (submit) submit.disabled = true;
     try {
-      const result = await authService.verifyTOTP(this._preAuthToken, token);
+      const result = this._oauthTOTP
+        ? await authService.verifyOAuthTOTP(token)
+        : await authService.verifyTOTP(this._preAuthToken, token);
       this._preAuthToken = null;
       window.toast?.success(
         "Đăng nhập thành công",
