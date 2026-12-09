@@ -26,7 +26,8 @@
     <form id="support-create-form" class="grid gap-4">
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label class="grid gap-2 text-sm font-semibold text-slate-700"
-          >Họ và tên<input
+          >Họ và tên
+          <input
             name="name"
             required
             minlength="2"
@@ -34,29 +35,34 @@
             placeholder="Nguyễn Văn A"
             autocomplete="name"
             class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none transition focus:border-blue-400"
-        /></label>
+          />
+        </label>
         <label class="grid gap-2 text-sm font-semibold text-slate-700"
-          >Email liên hệ<input
+          >Email liên hệ
+          <input
             name="email"
             type="email"
             required
             placeholder="you@example.com"
             autocomplete="email"
             class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none transition focus:border-blue-400"
-        /></label>
+          />
+        </label>
       </div>
       <label class="grid gap-2 text-sm font-semibold text-slate-700"
         >Số điện thoại
-        <span class="font-normal text-slate-400">(không bắt buộc)</span
-        ><input
+        <span class="font-normal text-slate-400">(không bắt buộc)</span>
+        <input
           name="phone"
           maxlength="30"
           placeholder="Số điện thoại liên hệ"
           autocomplete="tel"
           class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none transition focus:border-blue-400"
-      /></label>
+        />
+      </label>
       <label class="grid gap-2 text-sm font-semibold text-slate-700"
-        >Loại yêu cầu<select
+        >Loại yêu cầu
+        <select
           name="type"
           required
           class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-400"
@@ -67,38 +73,44 @@
           <option value="RETURN">Trả hàng / đổi hàng</option>
           <option value="VOUCHER">Voucher và ưu đãi</option>
           <option value="OTHER">Yêu cầu khác</option>
-        </select></label
-      >
+        </select>
+      </label>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label class="grid gap-2 text-sm font-semibold text-slate-700"
           >Email tài khoản liên quan
-          <span class="font-normal text-slate-400">(nếu có)</span
-          ><input
+          <span class="font-normal text-slate-400">(nếu có)</span>
+          <input
             name="relatedEmail"
             type="email"
             placeholder="Email tài khoản"
             class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-400"
-        /></label>
+          />
+        </label>
         <label class="grid gap-2 text-sm font-semibold text-slate-700"
-          >Mã đơn hàng <span class="font-normal text-slate-400">(nếu có)</span
-          ><input
+          >Mã đơn hàng
+          <span class="font-normal text-slate-400">(nếu có)</span>
+          <input
             name="orderNumber"
             maxlength="80"
             placeholder="Ví dụ: ORD-2026-001"
             class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-400"
-        /></label>
+          />
+        </label>
       </div>
       <label class="grid gap-2 text-sm font-semibold text-slate-700"
-        >Tiêu đề yêu cầu<input
+        >Tiêu đề yêu cầu
+        <input
           name="subject"
           required
           minlength="5"
           maxlength="160"
           placeholder="Tóm tắt vấn đề bạn gặp phải"
           class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-400"
-      /></label>
+        />
+      </label>
       <label class="grid gap-2 text-sm font-semibold text-slate-700"
-        >Mô tả chi tiết<textarea
+        >Mô tả chi tiết
+        <textarea
           name="description"
           required
           minlength="20"
@@ -116,7 +128,144 @@
         trợ
       </button>
     </form>
-    <div id="support-create-result" class="mt-4" aria-live="polite"></div>
+    <div
+      id="support-created-dialog"
+      hidden
+      style="
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(0, 0, 0, 0.55);
+      "
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="support-created-title"
+        style="
+          width: 100%;
+          max-width: 480px;
+          max-height: 90vh;
+          overflow: auto;
+          border-radius: 18px;
+          background: #fff;
+          padding: 24px;
+          box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+        "
+      >
+        <div
+          style="
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+          "
+        >
+          <div>
+            <h2
+              id="support-created-title"
+              style="
+                margin: 0;
+                font-size: 20px;
+                font-weight: 700;
+                color: #0f172a;
+              "
+            >
+              Đã tạo phiếu hỗ trợ
+            </h2>
+            <p style="margin: 6px 0 0; color: #64748b; font-size: 14px">
+              Lưu lại thông tin để tra cứu phiếu sau này.
+            </p>
+          </div>
+          <button
+            type="button"
+            data-support-dialog-close
+            aria-label="Đóng"
+            style="
+              border: 0;
+              background: transparent;
+              padding: 6px;
+              font-size: 24px;
+              line-height: 1;
+              cursor: pointer;
+            "
+          >
+            ×
+          </button>
+        </div>
+        <p
+          id="support-created-email-status"
+          role="status"
+          aria-live="polite"
+        ></p>
+        <div style="display: grid; gap: 16px; margin-top: 20px">
+          <div>
+            <p style="margin: 0 0 5px; color: #64748b; font-size: 14px">
+              Mã phiếu:
+            </p>
+            <p
+              id="support-created-ticket-number"
+              style="
+                margin: 0;
+                overflow-wrap: anywhere;
+                font-weight: 700;
+                color: #0f172a;
+              "
+            ></p>
+          </div>
+          <div>
+            <p style="margin: 0 0 8px; color: #64748b; font-size: 14px">
+              Mã truy cập bí mật (chỉ hiển thị lần này):
+            </p>
+            <code
+              id="support-created-access-token"
+              style="
+                display: block;
+                overflow-wrap: anywhere;
+                border-radius: 10px;
+                background: #f1f5f9;
+                padding: 14px;
+                font-family: monospace;
+                font-size: 13px;
+                color: #0f172a;
+              "
+            ></code>
+          </div>
+        </div>
+        <p
+          style="
+            margin: 16px 0 0;
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.6;
+          "
+        >
+          Hãy lưu cả hai mã. Không chia sẻ mã truy cập.
+        </p>
+        <button
+          type="button"
+          data-support-copy-credentials
+          style="
+            width: 100%;
+            margin-top: 20px;
+            border: 0;
+            border-radius: 999px;
+            background: #0f172a;
+            padding: 13px 20px;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+          "
+        >
+          Sao chép cả hai mã
+        </button>
+      </section>
+    </div>
   </article>
   <article
     class="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
@@ -139,22 +288,26 @@
     </p>
     <form id="support-lookup-form" class="grid gap-4">
       <label class="grid gap-2 text-sm font-semibold text-slate-700"
-        >Mã phiếu hỗ trợ<input
+        >Mã phiếu hỗ trợ
+        <input
           name="ticketNumber"
           required
           placeholder="SUP-2026-AB12CD34"
           autocomplete="off"
           class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-400"
-      /></label>
+        />
+      </label>
       <label class="grid gap-2 text-sm font-semibold text-slate-700"
-        >Mã truy cập bí mật<input
+        >Mã truy cập bí mật
+        <input
           name="accessToken"
           required
           minlength="32"
           placeholder="Nhập mã truy cập"
           autocomplete="off"
           class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-400"
-      /></label>
+        />
+      </label>
       <button
         type="submit"
         class="flex min-h-12 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-50"
