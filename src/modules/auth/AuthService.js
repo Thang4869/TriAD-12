@@ -116,6 +116,29 @@ export class AuthService {
     return this.api.post("/auth/resend-verification", { email });
   }
 
+  async requestPasswordReset({ email, fullName, phone }) {
+    return this.api.post("/auth/password-reset/request", {
+      email,
+      fullName: fullName || undefined,
+      phone: phone || undefined,
+    });
+  }
+
+  async verifyPasswordResetCode({ email, code, totpCode }) {
+    return this.api.post("/auth/password-reset/verify", {
+      email,
+      code,
+      totpCode: totpCode || undefined,
+    });
+  }
+
+  async completePasswordReset(resetToken, password) {
+    return this.api.post("/auth/password-reset/complete", {
+      resetToken,
+      password,
+    });
+  }
+
   async login(email, password) {
     const result = await this.api.post("/auth/login", { email, password });
 

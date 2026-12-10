@@ -82,6 +82,28 @@ export class AuthController {
     });
 
     document
+      .getElementById("auth-forgot-password")
+      ?.addEventListener("click", () => this.openRecovery());
+
+    document
+      .getElementById("auth-recovery-form")
+      ?.addEventListener("submit", (event) => {
+        void this.handlePasswordRecoverySubmit(event);
+      });
+
+    document
+      .getElementById("auth-recovery-back")
+      ?.addEventListener("click", () => this.closeRecovery());
+
+    ["auth-recovery-code", "auth-recovery-totp"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("input", (event) => {
+        event.currentTarget.value = event.currentTarget.value
+          .replace(/\D/g, "")
+          .slice(0, 6);
+      });
+    });
+
+    document
       .getElementById("auth-google-btn")
       ?.addEventListener("click", () => {
         this.startOAuth("google");
@@ -169,15 +191,184 @@ export class AuthController {
     this._clearError();
   }
 
+  openRecovery() {
+    this._closeRecovery();
+    this._recoveryStep = "identity";
+    const loginEmail = document.getElementById("auth-email")?.value.trim();
+    const recoveryEmail = document.getElementById("auth-recovery-email");
+    if (recoveryEmail && loginEmail) recoveryEmail.value = loginEmail;
+
+    document.getElementById("auth-modal-title").textContent =
+      "Khôi phục tài khoản";
+    document.getElementById("auth-form")?.classList.add("hidden");
+    document.getElementById("auth-totp-form")?.classList.add("hidden");
+    document.getElementById("auth-recovery-form")?.classList.remove("hidden");
+    document.getElementById("auth-oauth-options")?.classList.add("hidden");
+    document.getElementById("auth-switch-container")?.classList.add("hidden");
+    document
+      .getElementById("auth-resend-verification-link")
+      ?.classList.add("hidden");
+    this._clearError();
+    recoveryEmail?.focus();
+  }
+
+  _closeRecovery() {
+    document.getElementById("auth-recovery-form")?.classList.add("hidden");
+    document.getElementById("auth-recovery-form")?.reset();
+    document
+      .getElementById("auth-recovery-identity-fields")
+      ?.classList.remove("hidden");
+    document
+      .getElementById("auth-recovery-code-fields")
+      ?.classList.add("hidden");
+    document
+      .getElementById("auth-recovery-password-fields")
+      ?.classList.add("hidden");
+    document
+      .getElementById("auth-recovery-totp-field")
+      ?.classList.add("hidden");
+    document.getElementById("auth-form")?.classList.remove("hidden");
+    document.getElementById("auth-oauth-options")?.classList.remove("hidden");
+    document
+      .getElementById("auth-switch-container")
+      ?.classList.remove("hidden");
+    document
+      .getElementById("auth-resend-verification-link")
+      ?.classList.remove("hidden");
+    this._recoveryStep = "identity";
+    this._passwordResetToken = null;
+  }
+
+  closeRecovery() {
+    this._closeRecovery();
+    this.setMode("login");
+    this._clearError();
+  }
+
+  async handlePasswordRecoverySubmit(event) {
+    event.preventDefault();
+    this._clearError();
+    const form = event.currentTarget;
+    const submitButtons = [...form.querySelectorAll('button[type="submit"]')];
+    submitButtons.forEach((button) => (button.disabled = true));
+
+    const email = document.getElementById("auth-recovery-email")?.value.trim();
+    try {
+      if (this._recoveryStep === "identity") {
+        if (!email) throw new Error("Vui lòng nhập email tài khoản.");
+        const result = await authService.requestPasswordReset({
+          email,
+          fullName: document
+            .getElementById("auth-recovery-full-name")
+            ?.value.trim(),
+          phone: document.getElementById("auth-recovery-phone")?.value.trim(),
+        });
+        this._recoveryStep = "code";
+        document
+          .getElementById("auth-recovery-identity-fields")
+          ?.classList.add("hidden");
+        document
+          .getElementById("auth-recovery-code-fields")
+          ?.classList.remove("hidden");
+        document.getElementById("auth-recovery-code")?.focus();
+        this._showInfo(
+          result?.message ||
+            "Nếu thông tin khớp, mã xác minh sẽ được gửi đến email đã đăng ký.",
+        );
+        return;
+      }
+
+      if (this._recoveryStep === "code") {
+        const code = document
+          .getElementById("auth-recovery-code")
+          ?.value.trim();
+        const totpCode = document
+          .getElementById("auth-recovery-totp")
+          ?.value.trim();
+        if (!/^\d{6}$/.test(code || "")) {
+          throw new Error("Vui lòng nhập mã OTP gồm 6 chữ số.");
+        }
+        const result = await authService.verifyPasswordResetCode({
+          email,
+          code,
+          totpCode,
+        });
+        if (result?.requires2FA) {
+          document
+            .getElementById("auth-recovery-totp-field")
+            ?.classList.remove("hidden");
+          document.getElementById("auth-recovery-totp")?.focus();
+          this._showInfo(
+            "Tài khoản đã bật xác minh hai bước. Nhập thêm mã TOTP để tiếp tục.",
+          );
+          return;
+        }
+        if (!result?.resetToken) {
+          throw new Error("Không thể xác minh mã. Vui lòng yêu cầu mã mới.");
+        }
+        this._passwordResetToken = result.resetToken;
+        this._recoveryStep = "password";
+        document
+          .getElementById("auth-recovery-code-fields")
+          ?.classList.add("hidden");
+        document
+          .getElementById("auth-recovery-password-fields")
+          ?.classList.remove("hidden");
+        document.getElementById("auth-recovery-new-password")?.focus();
+        this._showInfo("Email đã được xác minh. Hãy tạo mật khẩu mới.");
+        return;
+      }
+
+      const password =
+        document.getElementById("auth-recovery-new-password")?.value || "";
+      const confirmation =
+        document.getElementById("auth-recovery-confirm-password")?.value || "";
+      if (password.length < 8 || password.length > 128) {
+        throw new Error("Mật khẩu mới phải có từ 8 đến 128 ký tự.");
+      }
+      if (password !== confirmation) {
+        throw new Error("Mật khẩu xác nhận không khớp.");
+      }
+      await authService.completePasswordReset(
+        this._passwordResetToken,
+        password,
+      );
+      const loginEmail = document.getElementById("auth-email");
+      if (loginEmail) loginEmail.value = email || "";
+      this._closeRecovery();
+      this.setMode("login");
+      this._showInfo(
+        "Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.",
+      );
+      window.toast?.success(
+        "Đã cập nhật mật khẩu",
+        "Các phiên đăng nhập cũ đã bị thu hồi.",
+      );
+    } catch (error) {
+      this._showError(
+        error instanceof ApiError || error instanceof Error
+          ? error.message
+          : "Không thể hoàn tất khôi phục tài khoản. Vui lòng thử lại.",
+      );
+    } finally {
+      submitButtons.forEach((button) => (button.disabled = false));
+    }
+  }
+
   setMode(mode) {
+    this._closeRecovery();
     this.mode = mode;
     const title = document.getElementById("auth-modal-title");
     const registerFields = document.getElementById("auth-register-fields");
     const submitBtn = document.getElementById("auth-submit-btn");
+    const forgotPasswordButton = document.getElementById(
+      "auth-forgot-password",
+    );
     const passwordInput = document.getElementById("auth-password");
     const switchText = document.getElementById("auth-switch-text");
     const switchLink = document.getElementById("auth-switch-mode");
 
+    forgotPasswordButton?.classList.toggle("hidden", mode !== "login");
     if (mode === "register") {
       if (title) title.textContent = "Tạo tài khoản";
       registerFields?.classList.remove("hidden");
@@ -490,7 +681,6 @@ export class AuthController {
     btn.setAttribute("aria-expanded", "false");
 
     const isAdmin = user?.role === "ADMIN";
-    const isSupportStaff = isAdmin || user?.role === "SUPPORT";
     const menu = document.getElementById("account-menu");
     const menuName = document.getElementById("account-menu-name");
     const menuEmail = document.getElementById("account-menu-email");
@@ -510,14 +700,15 @@ export class AuthController {
 
     const adminLink = document.getElementById("admin-nav-link");
     const mobileAdminLink = document.getElementById("mobile-admin-nav-link");
+    const isSupportAgent = user?.role === "SUPPORT";
     const supportStaffLink = document.getElementById("support-staff-nav-link");
     const mobileSupportStaffLink = document.getElementById(
       "mobile-support-staff-nav-link",
     );
+    supportStaffLink?.classList.toggle("hidden", !isSupportAgent);
+    mobileSupportStaffLink?.classList.toggle("hidden", !isSupportAgent);
     adminLink?.classList.toggle("hidden", !isAdmin);
     mobileAdminLink?.classList.toggle("hidden", !isAdmin);
-    supportStaffLink?.classList.toggle("hidden", !isSupportStaff);
-    mobileSupportStaffLink?.classList.toggle("hidden", !isSupportStaff);
   }
 
   _showError(message) {

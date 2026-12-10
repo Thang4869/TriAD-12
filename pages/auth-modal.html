@@ -111,8 +111,138 @@
       >
         Đăng nhập
       </button>
+      <button
+        id="auth-forgot-password"
+        type="button"
+        class="w-full text-sm font-medium text-brand-accent hover:underline"
+      >
+        Quên mật khẩu?
+      </button>
     </form>
 
+    <form id="auth-recovery-form" class="hidden space-y-4" novalidate>
+      <p class="text-sm leading-6 text-slate-600">
+        Xác minh email đã đăng ký để đặt lại mật khẩu. Không nhập mật khẩu hiện
+        tại.
+      </p>
+      <div id="auth-recovery-identity-fields" class="space-y-3">
+        <label class="block space-y-1 text-sm font-medium text-slate-700">
+          Email tài khoản
+          <input
+            id="auth-recovery-email"
+            type="email"
+            required
+            maxlength="254"
+            autocomplete="email"
+            placeholder="you@example.com"
+            class="w-full rounded-xl border px-4 py-3 focus:border-brand-accent focus:outline-none"
+          />
+        </label>
+        <label class="block space-y-1 text-sm font-medium text-slate-700">
+          Họ và tên tài khoản (nếu có)
+          <input
+            id="auth-recovery-full-name"
+            type="text"
+            maxlength="160"
+            autocomplete="name"
+            placeholder="Họ và tên"
+            class="w-full rounded-xl border px-4 py-3 focus:border-brand-accent focus:outline-none"
+          />
+        </label>
+        <label class="block space-y-1 text-sm font-medium text-slate-700">
+          Số điện thoại đã liên kết (nếu có)
+          <input
+            id="auth-recovery-phone"
+            type="tel"
+            maxlength="32"
+            autocomplete="tel"
+            placeholder="Số điện thoại"
+            class="w-full rounded-xl border px-4 py-3 focus:border-brand-accent focus:outline-none"
+          />
+        </label>
+        <button
+          id="auth-recovery-request"
+          type="submit"
+          class="w-full rounded-full bg-slate-900 py-3 font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
+        >
+          Gửi mã xác minh
+        </button>
+      </div>
+      <div id="auth-recovery-code-fields" class="hidden space-y-3">
+        <label class="block space-y-1 text-sm font-medium text-slate-700">
+          Mã OTP gửi đến email
+          <input
+            id="auth-recovery-code"
+            type="text"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            pattern="[0-9]{6}"
+            maxlength="6"
+            class="w-full rounded-xl border px-4 py-3 text-center text-xl tracking-[.45em] focus:border-brand-accent focus:outline-none"
+          />
+        </label>
+        <label
+          id="auth-recovery-totp-field"
+          class="hidden block space-y-1 text-sm font-medium text-slate-700"
+        >
+          Mã TOTP từ ứng dụng xác thực
+          <input
+            id="auth-recovery-totp"
+            type="text"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            pattern="[0-9]{6}"
+            maxlength="6"
+            class="w-full rounded-xl border px-4 py-3 text-center text-xl tracking-[.45em] focus:border-brand-accent focus:outline-none"
+          />
+        </label>
+        <button
+          id="auth-recovery-verify"
+          type="submit"
+          class="w-full rounded-full bg-slate-900 py-3 font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
+        >
+          Xác minh mã
+        </button>
+      </div>
+      <div id="auth-recovery-password-fields" class="hidden space-y-3">
+        <label class="block space-y-1 text-sm font-medium text-slate-700">
+          Mật khẩu mới
+          <input
+            id="auth-recovery-new-password"
+            type="password"
+            minlength="8"
+            maxlength="128"
+            autocomplete="new-password"
+            class="w-full rounded-xl border px-4 py-3 focus:border-brand-accent focus:outline-none"
+          />
+        </label>
+        <label class="block space-y-1 text-sm font-medium text-slate-700">
+          Xác nhận mật khẩu mới
+          <input
+            id="auth-recovery-confirm-password"
+            type="password"
+            minlength="8"
+            maxlength="128"
+            autocomplete="new-password"
+            class="w-full rounded-xl border px-4 py-3 focus:border-brand-accent focus:outline-none"
+          />
+        </label>
+        <button
+          id="auth-recovery-complete"
+          type="submit"
+          class="w-full rounded-full bg-slate-900 py-3 font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
+        >
+          Đặt lại mật khẩu
+        </button>
+      </div>
+      <button
+        id="auth-recovery-back"
+        type="button"
+        class="w-full rounded-full py-2 text-sm font-medium text-slate-500 hover:bg-slate-50"
+      >
+        Quay lại đăng nhập
+      </button>
+    </form>
     <form
       id="auth-totp-form"
       class="auth-totp-form hidden space-y-5"
@@ -196,7 +326,10 @@
       >
     </p>
     <p class="text-center text-sm mt-3">
-      <a href="/verify-email" class="text-brand-accent hover:underline"
+      <a
+        id="auth-resend-verification-link"
+        href="/verify-email"
+        class="text-brand-accent hover:underline"
         >Gửi lại email xác minh</a
       >
     </p>
