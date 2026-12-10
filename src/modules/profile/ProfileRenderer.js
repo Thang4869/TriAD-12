@@ -130,22 +130,32 @@ export class ProfileRenderer {
     const sectionNav = element("nav", "profile-section-nav rounded-2xl border border-slate-200 bg-white p-3 shadow-sm");
     sectionNav.setAttribute("aria-label", "Các mục hồ sơ");
     sectionNav.append(element("h3", "px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400", "Không gian cá nhân"));
+    const sectionTabList = element("div", "profile-section-tabs");
+    sectionTabList.setAttribute("role", "tablist");
+    sectionTabList.setAttribute("aria-orientation", "vertical");
+    sectionTabList.setAttribute("aria-label", "Chọn khu vực hồ sơ");
     [
-      ["Thông tin cá nhân", "#profile-personal", "ph-user"],
-      ["Tài khoản", "#profile-account", "ph-identification-card"],
-      ["Bảo mật", "#profile-security", "ph-shield-check"],
-      ["Giao diện & chuyển động", "#profile-preferences", "ph-sparkle"],
-    ].forEach(([label, href, icon]) => {
+      ["Thông tin cá nhân", "profile-personal", "ph-user"],
+      ["Tài khoản", "profile-account", "ph-identification-card"],
+      ["Bảo mật", "profile-security", "ph-shield-check"],
+      ["Giao diện & chuyển động", "profile-preferences", "ph-sparkle"],
+    ].forEach(([label, panelId, icon]) => {
       const link = element("a", "profile-section-link", label);
-      link.href = href;
+      link.href = `#${panelId}`;
+      link.id = `profile-tab-${panelId.replace("profile-", "")}`;
+      link.setAttribute("role", "tab");
+      link.setAttribute("aria-controls", panelId);
+      link.setAttribute("aria-selected", "false");
+      link.tabIndex = -1;
       const glyph = element("span", "text-lg");
       glyph.innerHTML = `<i class="ph ${icon}" aria-hidden="true"></i>`;
       link.prepend(glyph);
-      sectionNav.append(link);
+      sectionTabList.append(link);
     });
+    sectionNav.append(sectionTabList);
     sidebar.append(identity, shortcuts, sectionNav);
 
-    const main = element("div", "space-y-6 lg:col-span-8");
+    const main = element("div", "profile-section-content min-w-0 lg:col-span-8");
     const formCard = element("section", "rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8");
     formCard.id = "profile-personal";
     const header = element("div", "mb-6 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between");
@@ -432,6 +442,9 @@ export class ProfileRenderer {
       ["microInteractions", "Tương tác vi mô", "Hover, press, focus và phản hồi nút bấm."],
       ["loadingEffects", "Hiệu ứng tải dữ liệu", "Skeleton shimmer và trạng thái loading mềm."],
       ["revealAnimations", "Hiệu ứng xuất hiện nội dung", "Reveal và stagger nhẹ cho thẻ, danh sách và bảng."],
+      ["overlayTransitions", "Hộp thoại & ngăn kéo", "Chuyển động mở/đóng modal, drawer và bảng chi tiết."],
+      ["chartAnimations", "Biểu đồ & số liệu", "Hiệu ứng tăng trưởng cột biểu đồ và xuất hiện chỉ số."],
+      ["dragDropAnimations", "Kéo thả & sắp xếp", "Phản hồi chuyển động khi kéo thẻ, đổi cột và thả mục."],
     ];
     const motionList = element("div", "profile-motion-options mt-5");
     const currentMotion = motionPreferences.getAll();
@@ -458,8 +471,79 @@ export class ProfileRenderer {
       element("p", "mt-4 rounded-xl bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-500", "TriAD vẫn ưu tiên cài đặt Giảm chuyển động (Reduce Motion) của hệ điều hành. Khi tùy chọn này bật, hiệu ứng chuyển động sẽ được tắt tự động."),
     );
 
-    main.append(formCard, accountCard, securityCard, preferencesCard);
+    const panels = [formCard, accountCard, securityCard, preferencesCard];
+    const tabs = [...sectionTabList.querySelectorAll('[role="tab"]')];
+    panels.forEach((panel) => {
+      panel.setAttribute("role", "tabpanel");
+      panel.tabIndex = 0;
+      panel.setAttribute(
+        "aria-labelledby",
+        `profile-tab-${panel.id.replace("profile-", "")}`,
+      );
+    });
+
+    const activateSection = (panelId, focus = false) => {
+      if (!panels.some((panel) => panel.id === panelId)) return;
+
+      panels.forEach((panel) => {
+        panel.hidden = panel.id !== panelId;
+      });
+      tabs.forEach((tab) => {
+        const selected = tab.getAttribute("aria-controls") === panelId;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        tab.classList.toggle("is-active", selected);
+        if (selected && focus) tab.focus();
+      });
+    };
+
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", (event) => {
+        event.preventDefault();
+        const panelId = tab.getAttribute("aria-controls");
+        activateSection(panelId);
+        window.history.replaceState(null, "", `#${panelId}`);
+      });
+    });
+
+    sectionTabList.addEventListener("keydown", (event) => {
+      const currentIndex = tabs.indexOf(
+        event.target?.closest?.('[role="tab"]'),
+      );
+      if (currentIndex < 0) return;
+
+      let nextIndex = currentIndex;
+      if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+        nextIndex = (currentIndex + 1) % tabs.length;
+      } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+        nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+      } else if (event.key === "Home") {
+        nextIndex = 0;
+      } else if (event.key === "End") {
+        nextIndex = tabs.length - 1;
+      } else {
+        return;
+      }
+
+      event.preventDefault();
+      const nextTab = tabs[nextIndex];
+      activateSection(nextTab.getAttribute("aria-controls"), true);
+      window.history.replaceState(
+        null,
+        "",
+        `#${nextTab.getAttribute("aria-controls")}`,
+      );
+    });
+
+    main.append(...panels);
     layout.append(sidebar, main);
     this.container.replaceChildren(layout);
+
+    const requestedSection = window.location.hash.slice(1);
+    activateSection(
+      panels.some((panel) => panel.id === requestedSection)
+        ? requestedSection
+        : "profile-personal",
+    );
   }
 }

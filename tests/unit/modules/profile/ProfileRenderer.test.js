@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../../src/modules/profile/TwoFactorQrCode.js", () => ({
   createTotpQrDataUrl: vi.fn().mockResolvedValue("data:image/png;base64,qr"),
@@ -9,6 +9,10 @@ import { ProfileRenderer } from "../../../../src/modules/profile/ProfileRenderer
 describe("ProfileRenderer", () => {
   let container;
   let renderer;
+
+  afterEach(() => {
+    window.history.replaceState(null, "", window.location.pathname);
+  });
 
   beforeEach(() => {
     document.body.innerHTML = '<div id="profile-content" aria-busy="false"></div>';
@@ -217,5 +221,88 @@ describe("ProfileRenderer", () => {
     expect(() => emptyRenderer.renderError("Error")).not.toThrow();
     expect(() => emptyRenderer.renderLoginRequired(vi.fn())).not.toThrow();
     expect(() => emptyRenderer.renderProfile({}, vi.fn())).not.toThrow();
+  });
+
+  it("shows one profile section at a time and exposes an accessible tab list", () => {
+    renderer.renderProfile({ firstName: "An", lastName: "Nguyen" }, vi.fn());
+
+    expect(container.querySelector("#profile-personal").hidden).toBe(false);
+    expect(container.querySelector("#profile-account").hidden).toBe(true);
+    expect(container.querySelector("#profile-security").hidden).toBe(true);
+    expect(container.querySelector("#profile-preferences").hidden).toBe(true);
+
+    const tabList = container.querySelector('[role="tablist"]');
+    expect(tabList.children).toHaveLength(4);
+    expect(tabList.querySelector("h3")).toBeNull();
+    expect(
+      container.querySelector("#profile-tab-personal").getAttribute("aria-selected"),
+    ).toBe("true");
+  });
+
+  it("switches profile sections and preserves the selected section in the URL", () => {
+    renderer.renderProfile({}, vi.fn());
+    const securityTab = container.querySelector("#profile-tab-security");
+
+    securityTab.click();
+
+    expect(container.querySelector("#profile-personal").hidden).toBe(true);
+    expect(container.querySelector("#profile-security").hidden).toBe(false);
+    expect(securityTab.getAttribute("aria-selected")).toBe("true");
+    expect(window.location.hash).toBe("#profile-security");
+  });
+
+  it("supports arrow-key navigation between profile sections", () => {
+    renderer.renderProfile({}, vi.fn());
+    const personalTab = container.querySelector("#profile-tab-personal");
+
+    personalTab.focus();
+    personalTab.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+    );
+
+    expect(container.querySelector("#profile-account").hidden).toBe(false);
+    expect(document.activeElement.id).toBe("profile-tab-account");
+  });
+
+  it("restores the selected profile section from the URL", () => {
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}#profile-preferences`,
+    );
+    renderer.renderProfile({}, vi.fn());
+
+    expect(container.querySelector("#profile-preferences").hidden).toBe(false);
+    expect(container.querySelector("#profile-personal").hidden).toBe(true);
+  });
+
+  it("exposes eight independently configurable animation groups", () => {
+    renderer.renderProfile({}, vi.fn());
+
+    const preferenceTab = container.querySelector("#profile-tab-preferences");
+    preferenceTab.click();
+
+    const toggles = Array.from(
+      container.querySelectorAll("#profile-preferences input[type='checkbox']"),
+    );
+    expect(toggles.map((toggle) => toggle.name)).toEqual([
+      "pageTransitions",
+      "navigationProgress",
+      "microInteractions",
+      "loadingEffects",
+      "revealAnimations",
+      "overlayTransitions",
+      "chartAnimations",
+      "dragDropAnimations",
+    ]);
+
+    const chartToggle = container.querySelector(
+      "#profile-preferences input[name='chartAnimations']",
+    );
+    chartToggle.click();
+    expect(document.documentElement.dataset.motionChartAnimations).toBe("false");
+
+    chartToggle.click();
+    expect(document.documentElement.dataset.motionChartAnimations).toBe("true");
   });
 });

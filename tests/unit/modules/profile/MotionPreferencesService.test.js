@@ -23,6 +23,9 @@ describe("MotionPreferencesService", () => {
       microInteractions: true,
       loadingEffects: true,
       revealAnimations: true,
+      overlayTransitions: true,
+      chartAnimations: true,
+      dragDropAnimations: true,
     });
   });
 
@@ -64,8 +67,30 @@ describe("MotionPreferencesService", () => {
 
     expect(document.documentElement.dataset.motionPageTransitions).toBe("false");
     expect(document.documentElement.dataset.motionMicroInteractions).toBe("false");
+    expect(document.documentElement.dataset.motionChartAnimations).toBe("false");
+    expect(document.documentElement.dataset.motionDragDropAnimations).toBe("false");
     expect(document.documentElement.dataset.motionSystemReduced).toBe("true");
     service.setPreference("pageTransitions", true);
     expect(document.documentElement.dataset.motionPageTransitions).toBe("false");
+  });
+
+  it("reacts when the operating system reduced-motion preference changes", () => {
+    let onChange;
+    const mediaQuery = {
+      matches: false,
+      addEventListener: vi.fn((event, listener) => {
+        onChange = listener;
+      }),
+    };
+    vi.stubGlobal("matchMedia", vi.fn(() => mediaQuery));
+
+    new MotionPreferencesService(createStorage(), document.documentElement);
+    expect(document.documentElement.dataset.motionChartAnimations).toBe("true");
+
+    mediaQuery.matches = true;
+    onChange();
+
+    expect(document.documentElement.dataset.motionChartAnimations).toBe("false");
+    expect(document.documentElement.dataset.motionSystemReduced).toBe("true");
   });
 });

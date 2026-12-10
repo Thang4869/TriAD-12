@@ -5,6 +5,9 @@ const DEFAULT_PREFERENCES = Object.freeze({
   microInteractions: true,
   loadingEffects: true,
   revealAnimations: true,
+  overlayTransitions: true,
+  chartAnimations: true,
+  dragDropAnimations: true,
 });
 
 export class MotionPreferencesService {
@@ -15,6 +18,10 @@ export class MotionPreferencesService {
       this.storage = storage ?? null;
     }
     this.root = root;
+    this.systemMotionQuery = globalThis.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    );
+    this.systemMotionQuery?.addEventListener?.("change", () => this.apply());
     this.preferences = this.load();
     this.apply();
   }
@@ -55,8 +62,7 @@ export class MotionPreferencesService {
 
   apply() {
     if (!this.root) return;
-    const reducedBySystem =
-      globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+    const reducedBySystem = this.systemMotionQuery?.matches === true;
     const settings = reducedBySystem
       ? Object.fromEntries(Object.keys(DEFAULT_PREFERENCES).map((key) => [key, false]))
       : this.preferences;
@@ -66,6 +72,9 @@ export class MotionPreferencesService {
     this.root.dataset.motionMicroInteractions = String(settings.microInteractions);
     this.root.dataset.motionLoadingEffects = String(settings.loadingEffects);
     this.root.dataset.motionRevealAnimations = String(settings.revealAnimations);
+    this.root.dataset.motionOverlayTransitions = String(settings.overlayTransitions);
+    this.root.dataset.motionChartAnimations = String(settings.chartAnimations);
+    this.root.dataset.motionDragDropAnimations = String(settings.dragDropAnimations);
     this.root.dataset.motionSystemReduced = String(reducedBySystem);
   }
 }
