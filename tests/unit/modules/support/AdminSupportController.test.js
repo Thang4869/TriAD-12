@@ -133,6 +133,7 @@ describe("AdminSupportController production ticket workspace", () => {
         type: "",
         status: "OPEN",
         search: "",
+        archived: false,
       }),
     );
     expect(
