@@ -517,7 +517,17 @@
 
 
 /* Nested worktree navigation keeps real operations discoverable without a tall flat menu. */
-.admin-worktree { gap: .3rem; }
+.admin-worktree {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  gap: .3rem;
+}
+.admin-worktree > details {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
 .admin-worktree > a,
 .admin-worktree details > summary {
   display: flex;
@@ -553,6 +563,9 @@
 }
 .admin-worktree details > a {
   display: block;
+  width: calc(100% - 1.9rem);
+  max-width: calc(100% - 1.9rem);
+  box-sizing: border-box;
   margin: .15rem 0 .25rem 1.9rem;
   border-left: 1px solid #e0e7f2;
   padding: .48rem .7rem;
