@@ -117,3 +117,61 @@ html.is-navigating::before {
     animation-duration: 1ms !important;
   }
 }
+
+
+/* Motion controls are applied centrally by MotionPreferencesService. */
+html[data-motion-page-transitions="false"] {
+  view-transition-name: none;
+}
+html[data-motion-page-transitions="false"]::view-transition-old(root),
+html[data-motion-page-transitions="false"]::view-transition-new(root) {
+  animation: none !important;
+}
+html[data-motion-navigation-progress="false"].is-navigating::before {
+  content: none;
+  animation: none !important;
+}
+html[data-motion-micro-interactions="false"] *,
+html[data-motion-micro-interactions="false"] *::before,
+html[data-motion-micro-interactions="false"] *::after {
+  scroll-behavior: auto !important;
+  transition-duration: 0ms !important;
+}
+html[data-motion-loading-effects="false"] .is-loading::before,
+html[data-motion-loading-effects="false"] .is-loading::after {
+  animation: none !important;
+  display: none !important;
+}
+@keyframes triad-content-reveal {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+html[data-motion-reveal-animations="true"] .admin-kpi-card,
+html[data-motion-reveal-animations="true"] .support-kanban-lane,
+html[data-motion-reveal-animations="true"] .profile-motion-option {
+  animation: triad-content-reveal 360ms cubic-bezier(.2,.75,.25,1) both;
+}
+html[data-motion-reveal-animations="true"] .admin-kpi-card:nth-child(2),
+html[data-motion-reveal-animations="true"] .support-kanban-lane:nth-child(2) { animation-delay: 45ms; }
+html[data-motion-reveal-animations="true"] .admin-kpi-card:nth-child(3),
+html[data-motion-reveal-animations="true"] .support-kanban-lane:nth-child(3) { animation-delay: 90ms; }
+html[data-motion-reveal-animations="true"] .admin-kpi-card:nth-child(4),
+html[data-motion-reveal-animations="true"] .support-kanban-lane:nth-child(4) { animation-delay: 135ms; }
+html[data-motion-reveal-animations="false"] .admin-kpi-card,
+html[data-motion-reveal-animations="false"] .support-kanban-lane,
+html[data-motion-reveal-animations="false"] .profile-motion-option {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html::view-transition-old(root),
+  html::view-transition-new(root),
+  html.is-navigating::before,
+  .is-loading::after,
+  .is-loading::before,
+  .admin-kpi-card,
+  .support-kanban-lane,
+  .profile-motion-option {
+    animation: none !important;
+    transition: none !important;
+  }
+}
