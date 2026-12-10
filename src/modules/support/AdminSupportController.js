@@ -633,7 +633,8 @@ export class AdminSupportController {
     }
 
     try {
-      await this.service.restoreAccount(this.selectedId);
+      const ticketId = this.selectedId;
+      await this.service.restoreAccount(ticketId);
       window.toast?.success(
         "Đã khôi phục tài khoản",
         "Phiếu hỗ trợ đã được hoàn tất.",

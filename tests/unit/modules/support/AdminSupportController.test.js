@@ -247,4 +247,58 @@ describe("AdminSupportController production ticket workspace", () => {
       ),
     );
   });
+
+
+  it("restores the captured ticket and refreshes it as RESOLVED after API success", async () => {
+    const approvedTicket = { ...ticket, status: "APPROVED" };
+    const resolvedTicket = { ...ticket, status: "RESOLVED" };
+    service.get
+      .mockResolvedValueOnce(approvedTicket)
+      .mockResolvedValueOnce(resolvedTicket);
+    service.list.mockResolvedValue({
+      tickets: [resolvedTicket],
+      total: 1,
+      page: 1,
+      limit: 80,
+      totalPages: 1,
+    });
+    window.confirm = vi.fn().mockReturnValue(true);
+
+    const controller = new AdminSupportController(service);
+    await controller.open(ticket.id);
+    await controller.restore();
+
+    expect(service.restoreAccount).toHaveBeenCalledWith(ticket.id);
+    expect(service.list).toHaveBeenCalled();
+    expect(service.summary).toHaveBeenCalled();
+    expect(service.get).toHaveBeenLastCalledWith(ticket.id);
+    expect(document.getElementById("support-ticket-status").value).toBe("RESOLVED");
+    expect(window.toast.success).toHaveBeenCalledOnce();
+    expect(window.toast.error).not.toHaveBeenCalled();
+  });
+
+  it("does not report a false failure after the restore API succeeds", async () => {
+    window.confirm = vi.fn().mockReturnValue(true);
+    const controller = new AdminSupportController(service);
+    controller.selectedId = ticket.id;
+
+    await controller.restore();
+
+    expect(service.restoreAccount).toHaveBeenCalledWith(ticket.id);
+    expect(window.toast.success).toHaveBeenCalledOnce();
+    expect(window.toast.error).not.toHaveBeenCalled();
+  });
+
+  it("reports a real restore API failure without showing success", async () => {
+    service.restoreAccount.mockRejectedValue(new Error("Restore rejected"));
+    window.confirm = vi.fn().mockReturnValue(true);
+    const controller = new AdminSupportController(service);
+    controller.selectedId = ticket.id;
+
+    await controller.restore();
+
+    expect(window.toast.error).toHaveBeenCalledOnce();
+    expect(window.toast.error.mock.calls[0][1]).toBe("Restore rejected");
+    expect(window.toast.success).not.toHaveBeenCalled();
+  });
 });
