@@ -175,3 +175,36 @@ html[data-motion-reveal-animations="false"] .profile-motion-option {
     transition: none !important;
   }
 }
+
+
+@keyframes triad-skeleton-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+html[data-motion-loading-effects="true"] .admin-loading {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+html[data-motion-loading-effects="true"] .admin-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 55%) 48%, transparent 66%);
+  background-size: 220% 100%;
+  animation: triad-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+html[data-motion-loading-effects="false"] .admin-loading::after {
+  animation: none !important;
+  content: none !important;
+}
+html[data-motion-reveal-animations="true"] .support-grouped-section,
+html[data-motion-reveal-animations="true"] .support-list-view tbody tr {
+  animation: triad-content-reveal 300ms cubic-bezier(.2,.75,.25,1) both;
+}
+html[data-motion-reveal-animations="false"] .support-grouped-section,
+html[data-motion-reveal-animations="false"] .support-list-view tbody tr {
+  animation: none !important;
+}
