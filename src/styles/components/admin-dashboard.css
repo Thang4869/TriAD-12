@@ -514,3 +514,60 @@
 @media (min-width: 1024px) {
   .admin-sidebar { position: sticky; top: 5.5rem; }
 }
+
+
+/* Nested worktree navigation keeps real operations discoverable without a tall flat menu. */
+.admin-worktree { gap: .3rem; }
+.admin-worktree > a,
+.admin-worktree details > summary {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 2.45rem;
+  border: 1px solid transparent;
+  border-radius: .7rem;
+  padding: .55rem .7rem;
+  color: #59677e;
+  font-size: .8rem;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+.admin-worktree details > summary::-webkit-details-marker { display: none; }
+.admin-worktree details > summary::after {
+  content: "›";
+  margin-left: auto;
+  color: #9aa6b8;
+  font-size: 1.1rem;
+  transition: transform .18s ease;
+}
+.admin-worktree details[open] > summary::after { transform: rotate(90deg); }
+.admin-worktree details > summary:hover,
+.admin-worktree > a:hover {
+  background: #f6f8fd;
+  color: var(--admin-accent);
+}
+.admin-worktree details[open] > summary {
+  color: #3158b5;
+  background: #f7f9ff;
+}
+.admin-worktree details > a {
+  display: block;
+  margin: .15rem 0 .25rem 1.9rem;
+  border-left: 1px solid #e0e7f2;
+  padding: .48rem .7rem;
+  color: #758198;
+  font-size: .74rem;
+  line-height: 1.35;
+}
+.admin-worktree details > a:hover,
+.admin-worktree a[aria-current="page"] {
+  border-radius: .55rem;
+  background: var(--admin-accent-soft);
+  color: #3158b5;
+}
+.admin-worktree a:focus-visible,
+.admin-worktree summary:focus-visible {
+  outline: 3px solid rgb(66 104 201 / 25%);
+  outline-offset: 2px;
+}
