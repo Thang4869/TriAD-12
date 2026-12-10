@@ -37,7 +37,11 @@ test("admin Support Desk preserves the shared storefront header and fits common 
     } else {
       await expect(page.locator("#main-header nav")).toBeHidden();
     }
-    await expect(page.locator("#account-btn")).toBeVisible();
+    if (viewport.width >= 1024) {
+      await expect(page.locator("#account-btn")).toBeVisible();
+    } else {
+      await expect(page.locator("#mobile-account-btn")).toBeVisible();
+    }
     await expect(page.locator(".admin-sidebar")).toBeVisible();
 
     const diagnostics = await page.evaluate(() =>
