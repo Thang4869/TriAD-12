@@ -10,7 +10,10 @@ function createStorage(initial = null) {
 }
 
 describe("MotionPreferencesService", () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   it("loads safe defaults when no saved preferences exist", () => {
     const service = new MotionPreferencesService(createStorage(), document.documentElement);
