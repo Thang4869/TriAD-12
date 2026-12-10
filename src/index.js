@@ -19,6 +19,7 @@ import "./modules/modal/index.js";
 import "./modules/checkout/index.js";
 import "./modules/contact/index.js";
 import "./modules/notification/index.js";
+import "./modules/profile/MotionPreferencesService.js";
 import "./modules/blog/index.js";
 import "./modules/reviews/index.js";
 
