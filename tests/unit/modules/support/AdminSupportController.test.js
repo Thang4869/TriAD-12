@@ -46,6 +46,7 @@ describe("AdminSupportController production ticket workspace", () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    window.localStorage.clear();
     vi.spyOn(authService, "getCurrentUser").mockReturnValue({
       role: "ADMIN",
     });
@@ -60,6 +61,11 @@ describe("AdminSupportController production ticket workspace", () => {
       <nav id="support-status-filters"><button data-support-status="" aria-pressed="true"></button><button data-support-status="OPEN" aria-pressed="false"></button></nav>
       <input id="support-search">
       <button id="support-refresh"></button>
+      <nav id="support-view-modes">
+        <button data-support-view="kanban" aria-pressed="true"></button>
+        <button data-support-view="list" aria-pressed="false"></button>
+        <button data-support-view="grouped" aria-pressed="false"></button>
+      </nav>
       <nav id="support-archive-views">
         <button data-support-archive-view="active" aria-pressed="true"></button>
         <button data-support-archive-view="archived" aria-pressed="false"></button>
@@ -141,6 +147,23 @@ describe("AdminSupportController production ticket workspace", () => {
         .querySelector('[data-support-status="OPEN"]')
         .getAttribute("aria-pressed"),
     ).toBe("true");
+  });
+
+  it("switches between kanban, list and grouped views and persists the choice", async () => {
+    const controller = new AdminSupportController(service);
+    await controller.init();
+
+    document.querySelector('[data-support-view="list"]').click();
+    await vi.waitFor(() => {
+      expect(document.getElementById("support-desk-list").querySelector(".support-list-view")).not.toBeNull();
+    });
+    expect(window.localStorage.getItem("triad_support_view")).toBe("list");
+    expect(document.querySelector('[data-support-view="list"]').getAttribute("aria-pressed")).toBe("true");
+
+    document.querySelector('[data-support-view="grouped"]').click();
+    await vi.waitFor(() => {
+      expect(document.getElementById("support-desk-list").querySelector(".support-grouped-view")).not.toBeNull();
+    });
   });
 
   it("switches to the archive without losing the selected queue filters", async () => {
