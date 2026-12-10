@@ -66,6 +66,10 @@ export class AdminSupportController {
     this.page = 1;
     this.totalPages = 1;
     this.filters = { type: "", status: "", search: "", archived: false };
+    const savedView = (() => {
+      try { return window.localStorage.getItem("triad_support_view"); } catch { return null; }
+    })();
+    this.viewMode = ["kanban", "list", "grouped"].includes(savedView) ? savedView : "kanban";
     this.loadSequence = 0;
     this.searchTimer = null;
     this.isAdmin = authService.getCurrentUser()?.role === "ADMIN";
@@ -112,6 +116,17 @@ export class AdminSupportController {
         this.clearSelection();
         window.clearTimeout(this.searchTimer);
         this.searchTimer = window.setTimeout(() => void this.load(), 280);
+      });
+
+    document
+      .getElementById("support-view-modes")
+      ?.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-support-view]");
+        if (!button) return;
+        this.viewMode = button.dataset.supportView;
+        try { window.localStorage.setItem("triad_support_view", this.viewMode); } catch { /* session-only preference */ }
+        this.updateViewModeState();
+        void this.load();
       });
 
     document
@@ -294,6 +309,14 @@ export class AdminSupportController {
     });
   }
 
+  updateViewModeState() {
+    document.querySelectorAll("[data-support-view]").forEach((button) => {
+      const active = button.dataset.supportView === this.viewMode;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+  }
+
   updateTypeFilterState() {
     document.querySelectorAll("[data-support-type]").forEach((button) => {
       const active = (button.dataset.supportType || "") === this.filters.type;
@@ -327,6 +350,7 @@ export class AdminSupportController {
         this.page >= this.totalPages;
 
       root.innerHTML = this.renderBoard(result.tickets || []);
+      this.updateViewModeState();
       this.updateTypeFilterState();
       this.updateStatusFilterState();
       if (this.selectedId) {
@@ -355,6 +379,12 @@ export class AdminSupportController {
   }
 
   renderBoard(tickets) {
+    if (!tickets.length) {
+      return '<div class="support-empty-list"><i class="ph ph-tray" aria-hidden="true"></i><strong>Không tìm thấy phiếu phù hợp</strong><span>Thử thay đổi nhóm hoặc từ khóa tìm kiếm.</span></div>';
+    }
+    if (this.viewMode === "list") return this.renderList(tickets);
+    if (this.viewMode === "grouped") return this.renderGrouped(tickets);
+
     const lanes = this.filters.archived
       ? [{ status: "ARCHIVE", title: "Kho lưu trữ", icon: "ph-archive-box" }]
       : [
@@ -367,9 +397,6 @@ export class AdminSupportController {
       },
       { status: "CLOSED", title: "Hoàn tất", icon: "ph-check-circle" },
     ];
-    if (!tickets.length) {
-      return '<div class="support-empty-list"><i class="ph ph-tray" aria-hidden="true"></i><strong>Không tìm thấy phiếu phù hợp</strong><span>Thử thay đổi nhóm hoặc từ khóa tìm kiếm.</span></div>';
-    }
     const laneMarkup = lanes
       .map((lane) => {
         const laneTickets = tickets.filter((ticket) =>
@@ -406,6 +433,30 @@ export class AdminSupportController {
       })
       .join("");
     return '<div class="support-kanban-board">' + laneMarkup + "</div>";
+  }
+
+  renderList(tickets) {
+    const rows = tickets.map((ticket) => `
+      <tr>
+        <td><button type="button" data-ticket-id="${escapeHtml(ticket.id)}" class="support-list-ticket-link">${escapeHtml(ticket.ticketNumber)}</button></td>
+        <td><strong>${escapeHtml(ticket.subject)}</strong><small>${escapeHtml(ticket.requesterName)} · ${escapeHtml(ticket.requesterEmail)}</small></td>
+        <td>${escapeHtml(TYPE_LABELS[ticket.type] || ticket.type)}</td>
+        <td><span class="support-status ${statusClass(ticket.status)}">${escapeHtml(STATUS_LABELS[ticket.status] || ticket.status)}</span></td>
+        <td><time datetime="${escapeHtml(ticket.createdAt)}">${escapeHtml(formatDate(ticket.createdAt))}</time></td>
+      </tr>`).join("");
+    return `<div class="support-list-view"><table><thead><tr><th>Mã phiếu</th><th>Yêu cầu</th><th>Phân loại</th><th>Trạng thái</th><th>Tiếp nhận</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+
+  renderGrouped(tickets) {
+    const groups = Object.entries(TYPE_LABELS).map(([type, label]) => {
+      const items = tickets.filter((ticket) => ticket.type === type);
+      if (!items.length) return "";
+      return `<section class="support-grouped-section">
+        <header><h4>${escapeHtml(label)}</h4><span>${items.length}</span></header>
+        <div class="support-grouped-cards">${items.map((ticket) => this.renderTicketCard(ticket)).join("")}</div>
+      </section>`;
+    }).join("");
+    return `<div class="support-grouped-view">${groups}</div>`;
   }
 
   renderTicketCard(ticket) {
