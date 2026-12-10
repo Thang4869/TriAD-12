@@ -1,0 +1,298 @@
+/* Admin information architecture and operational shortcuts */
+.admin-sidebar-nav {
+  gap: 0.55rem;
+}
+.admin-sidebar-group {
+  display: block;
+  width: 100%;
+  margin: 1.05rem 0.65rem 0.3rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid #eef1f6;
+}
+.admin-sidebar-group:first-child {
+  margin-top: 0.1rem;
+  padding-top: 0;
+  border-top: 0;
+}
+.admin-sidebar-nav a {
+  width: 100%;
+  min-height: 2.75rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.admin-sidebar-nav a span {
+  min-width: 0;
+}
+.admin-shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+.admin-shortcut-card {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 0.8rem;
+  border: 1px solid var(--admin-line);
+  border-radius: 0.95rem;
+  background: #fff;
+  padding: 1rem;
+  transition:
+    border-color 0.16s ease,
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
+}
+.admin-shortcut-card:hover {
+  transform: translateY(-2px);
+  border-color: #cbd8f7;
+  box-shadow: 0 8px 22px rgb(27 45 82 / 7%);
+}
+.admin-shortcut-icon {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  place-items: center;
+  border-radius: 0.8rem;
+  background: #edf2ff;
+  color: #4268c9;
+  font-size: 1.2rem;
+}
+.admin-shortcut-card strong {
+  display: block;
+  color: #24314a;
+  font-size: 0.84rem;
+}
+.admin-shortcut-card span {
+  display: block;
+  margin-top: 0.2rem;
+  color: #8793a7;
+  font-size: 0.7rem;
+  line-height: 1.5;
+}
+.admin-status-list > div {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.55rem 0;
+}
+.admin-status-meter {
+  height: 0.38rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #edf1f7;
+}
+.admin-status-meter span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: inherit;
+  background: #6686d6;
+}
+.admin-products-workspace {
+  display: grid;
+  gap: 1rem;
+}
+.admin-products-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+.admin-products-search {
+  display: flex;
+  min-width: min(100%, 20rem);
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.65rem;
+  border: 1px solid #dce3ee;
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: 0 0.9rem;
+  color: #8793a7;
+}
+.admin-products-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 0.82rem;
+}
+.admin-products-board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+.admin-products-lane {
+  min-width: 0;
+  min-height: 25rem;
+  border: 1px solid #e5eaf2;
+  border-radius: 1rem;
+  background: #f6f8fc;
+  padding: 0.85rem;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+.admin-products-lane.is-drop-target {
+  border-color: #7895df;
+  background: #edf3ff;
+}
+.admin-products-lane > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  margin-bottom: 0.8rem;
+  color: #47566f;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+.admin-products-lane > header span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.admin-products-lane > header strong {
+  display: grid;
+  min-width: 1.7rem;
+  height: 1.7rem;
+  place-items: center;
+  border-radius: 999px;
+  background: #e8edf5;
+  font-size: 0.7rem;
+}
+.admin-products-lane-cards {
+  display: grid;
+  gap: 0.75rem;
+}
+.admin-product-card {
+  display: grid;
+  grid-template-columns: 5.2rem minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid #e3e9f2;
+  border-radius: 0.9rem;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(27 45 82 / 4%);
+  cursor: grab;
+  transition:
+    opacity 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.16s ease;
+}
+.admin-product-card.is-dragging {
+  opacity: 0.4;
+}
+.admin-product-card-image {
+  min-height: 100%;
+  background: #f0f3f8;
+}
+.admin-product-card-image img {
+  width: 100%;
+  height: 100%;
+  min-height: 7.8rem;
+  object-fit: cover;
+}
+.admin-product-card-content {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 0.45rem;
+  padding: 0.75rem;
+}
+.admin-product-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.admin-product-card-tags span {
+  border-radius: 999px;
+  background: #edf2ff;
+  padding: 0.18rem 0.45rem;
+  color: #526baf;
+  font-size: 0.6rem;
+  font-weight: 700;
+}
+.admin-product-card-tags .is-low-stock {
+  background: #fff1df;
+  color: #a45b00;
+}
+.admin-product-card h3 {
+  overflow-wrap: anywhere;
+  color: #26344d;
+  font-size: 0.82rem;
+  font-weight: 750;
+  line-height: 1.35;
+}
+.admin-product-price {
+  color: #273b69;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+.admin-product-card-meta {
+  display: grid;
+  gap: 0.5rem;
+  color: #8793a7;
+  font-size: 0.66rem;
+}
+.admin-product-card-meta > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.admin-product-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.admin-product-card-actions button {
+  border: 1px solid #e0e6f0;
+  border-radius: 0.5rem;
+  background: #fff;
+  padding: 0.3rem 0.48rem;
+  color: #52617a;
+  font-size: 0.64rem;
+  font-weight: 700;
+}
+.admin-product-card-actions button:hover {
+  border-color: #bfcff1;
+  color: #3158b5;
+}
+.admin-products-lane-empty,
+.admin-products-empty,
+.admin-products-error {
+  grid-column: 1 / -1;
+  border: 1px dashed #d7deea;
+  border-radius: 0.8rem;
+  padding: 2rem 1rem;
+  color: #8a96a9;
+  text-align: center;
+  font-size: 0.78rem;
+}
+@media (max-width: 767px) {
+  .admin-shortcut-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-products-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .admin-product-card {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+  .admin-product-card-image img {
+    min-height: 8.5rem;
+  }
+}
+.admin-status-item {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.admin-status-item {
+  display: grid;
+  gap: 0.45rem;
+}

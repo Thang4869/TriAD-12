@@ -50,9 +50,7 @@ function emitPagePartials() {
         this.emitFile({
           type: "asset",
           fileName: `images/${file}`,
-          source: await readFile(
-            resolve(import.meta.dirname, "images", file),
-          ),
+          source: await readFile(resolve(import.meta.dirname, "images", file)),
         });
       }
     },
@@ -69,7 +67,13 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes("/src/modules/admin/") || id.includes("/src/modules/support/")) {
+          if (id.includes("/src/modules/admin/AdminProductController.js")) {
+            return "admin-products";
+          }
+          if (
+            id.includes("/src/modules/admin/") ||
+            id.includes("/src/modules/support/")
+          ) {
             return "admin-support";
           }
           if (
@@ -104,8 +108,14 @@ export default defineConfig({
           import.meta.dirname,
           "pages/admin-dashboard.html",
         ),
-        adminProducts: resolve(import.meta.dirname, "pages/admin-products.html"),
-        adminManagement: resolve(import.meta.dirname, "pages/admin-management.html"),
+        adminProducts: resolve(
+          import.meta.dirname,
+          "pages/admin-products.html",
+        ),
+        adminManagement: resolve(
+          import.meta.dirname,
+          "pages/admin-management.html",
+        ),
         adminSupport: resolve(import.meta.dirname, "pages/admin-support.html"),
         orderHistory: resolve(import.meta.dirname, "pages/order-history.html"),
         orderDetail: resolve(import.meta.dirname, "pages/order-detail.html"),

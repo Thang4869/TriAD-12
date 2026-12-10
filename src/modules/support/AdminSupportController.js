@@ -1,3 +1,5 @@
+import "../../styles/components/admin-dashboard.css";
+import "../../styles/components/admin-operations.css";
 import "../../styles/components/admin-support.css";
 import { AdminSupportService } from "./AdminSupportService.js";
 import { authService } from "../auth/AuthService.js";
@@ -21,7 +23,7 @@ const STATUS_LABELS = {
 };
 
 const STATUS_OPTIONS = Object.keys(STATUS_LABELS);
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 80;
 
 const escapeHtml = (value) =>
   String(value ?? "").replace(
@@ -91,11 +93,14 @@ export class AdminSupportController {
       });
 
     document
-      .getElementById("support-status-filter")
-      ?.addEventListener("change", (event) => {
-        this.filters.status = event.currentTarget.value;
+      .getElementById("support-status-filters")
+      ?.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-support-status]");
+        if (!button) return;
+        this.filters.status = button.dataset.supportStatus || "";
         this.page = 1;
         this.clearSelection();
+        this.updateStatusFilterState();
         void this.load();
       });
 
@@ -131,12 +136,62 @@ export class AdminSupportController {
         void this.load();
       });
 
-    document
-      .getElementById("support-desk-list")
-      ?.addEventListener("click", (event) => {
-        const button = event.target.closest("[data-ticket-id]");
-        if (button) void this.open(button.dataset.ticketId);
-      });
+    const board = document.getElementById("support-desk-list");
+    board?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-ticket-id]");
+      if (button) void this.open(button.dataset.ticketId);
+    });
+    board?.addEventListener("dragstart", (event) => {
+      const card = event.target.closest("[data-ticket-id]");
+      if (!card) return;
+      event.dataTransfer?.setData("text/plain", card.dataset.ticketId);
+      if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+      card.classList.add("is-dragging");
+    });
+    board?.addEventListener("dragend", (event) => {
+      event.target.closest("[data-ticket-id]")?.classList.remove("is-dragging");
+      board
+        .querySelectorAll("[data-status-lane]")
+        .forEach((lane) => lane.classList.remove("is-drop-target"));
+    });
+    board?.addEventListener("dragover", (event) => {
+      const lane = event.target.closest("[data-status-lane]");
+      if (!lane) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+      lane.classList.add("is-drop-target");
+    });
+    board?.addEventListener("dragleave", (event) => {
+      const lane = event.target.closest("[data-status-lane]");
+      if (lane && !lane.contains(event.relatedTarget))
+        lane.classList.remove("is-drop-target");
+    });
+    board?.addEventListener("drop", (event) => {
+      const lane = event.target.closest("[data-status-lane]");
+      if (!lane) return;
+      event.preventDefault();
+      lane.classList.remove("is-drop-target");
+      const ticketId = event.dataTransfer?.getData("text/plain");
+      const nextStatus = lane.dataset.statusLane;
+      if (!ticketId || !nextStatus) return;
+      const card = [...board.querySelectorAll("[data-ticket-id]")].find(
+        (item) => item.dataset.ticketId === ticketId,
+      );
+      const currentStatus = card?.dataset.ticketStatus;
+      const isAlreadyClosed = [
+        "APPROVED",
+        "REJECTED",
+        "RESOLVED",
+        "CLOSED",
+      ].includes(currentStatus);
+      if (
+        currentStatus === nextStatus ||
+        (nextStatus === "CLOSED" && isAlreadyClosed)
+      ) {
+        return;
+      }
+      void this.changeStatus(nextStatus, ticketId);
+    });
 
     const detail = document.getElementById("support-desk-detail");
     detail?.addEventListener("submit", (event) => {
@@ -201,6 +256,15 @@ export class AdminSupportController {
       </div>`;
   }
 
+  updateStatusFilterState() {
+    document.querySelectorAll("[data-support-status]").forEach((button) => {
+      const active =
+        (button.dataset.supportStatus || "") === this.filters.status;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+  }
+
   updateTypeFilterState() {
     document.querySelectorAll("[data-support-type]").forEach((button) => {
       const active = (button.dataset.supportType || "") === this.filters.type;
@@ -233,25 +297,16 @@ export class AdminSupportController {
       document.getElementById("support-next-page").disabled =
         this.page >= this.totalPages;
 
-      root.innerHTML = (result.tickets || [])
-        .map((ticket) => this.renderTicketCard(ticket))
-        .join("");
-
-      if (!result.tickets?.length) {
-        root.innerHTML = `
-          <div class="support-empty-list">
-            <i class="ph ph-tray" aria-hidden="true"></i>
-            <strong>Không tìm thấy phiếu phù hợp</strong>
-            <span>Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm.</span>
-          </div>`;
-      }
-
+      root.innerHTML = this.renderBoard(result.tickets || []);
       this.updateTypeFilterState();
+      this.updateStatusFilterState();
       if (this.selectedId) {
-        const selected = [...root.querySelectorAll("[data-ticket-id]")].find(
-          (button) => button.dataset.ticketId === this.selectedId,
-        );
-        if (selected) selected.classList.add("is-selected");
+        root.querySelectorAll("[data-ticket-id]").forEach((card) => {
+          card.classList.toggle(
+            "is-selected",
+            card.dataset.ticketId === this.selectedId,
+          );
+        });
       }
     } catch (error) {
       if (sequence !== this.loadSequence) return;
@@ -270,10 +325,58 @@ export class AdminSupportController {
     }
   }
 
+  renderBoard(tickets) {
+    const lanes = [
+      { status: "OPEN", title: "Mới tiếp nhận", icon: "ph-inbox" },
+      { status: "IN_PROGRESS", title: "Đang xử lý", icon: "ph-spinner-gap" },
+      {
+        status: "WAITING_FOR_USER",
+        title: "Chờ khách hàng",
+        icon: "ph-hourglass-medium",
+      },
+      { status: "CLOSED", title: "Hoàn tất", icon: "ph-check-circle" },
+    ];
+    if (!tickets.length) {
+      return '<div class="support-empty-list"><i class="ph ph-tray" aria-hidden="true"></i><strong>Không tìm thấy phiếu phù hợp</strong><span>Thử thay đổi nhóm hoặc từ khóa tìm kiếm.</span></div>';
+    }
+    const laneMarkup = lanes
+      .map((lane) => {
+        const laneTickets = tickets.filter((ticket) =>
+          lane.status === "CLOSED"
+            ? ["APPROVED", "REJECTED", "RESOLVED", "CLOSED"].includes(
+                ticket.status,
+              )
+            : ticket.status === lane.status,
+        );
+        const cards = laneTickets.length
+          ? laneTickets.map((ticket) => this.renderTicketCard(ticket)).join("")
+          : '<div class="support-kanban-empty">Thả phiếu vào đây</div>';
+        return (
+          '<section class="support-kanban-lane" data-status-lane="' +
+          lane.status +
+          '" aria-label="' +
+          lane.title +
+          '">' +
+          '<header class="support-kanban-lane-header"><span><i class="ph ' +
+          lane.icon +
+          '" aria-hidden="true"></i>' +
+          lane.title +
+          '</span><span class="support-kanban-count">' +
+          laneTickets.length +
+          "</span></header>" +
+          '<div class="support-kanban-cards">' +
+          cards +
+          "</div></section>"
+        );
+      })
+      .join("");
+    return '<div class="support-kanban-board">' + laneMarkup + "</div>";
+  }
+
   renderTicketCard(ticket) {
     const selected = ticket.id === this.selectedId;
     return `
-      <button type="button" data-ticket-id="${escapeHtml(ticket.id)}"
+      <button type="button" draggable="true" data-ticket-status="${escapeHtml(ticket.status)}" data-ticket-id="${escapeHtml(ticket.id)}"
         class="support-ticket-card ${selected ? "is-selected" : ""}">
         <div class="flex items-start justify-between gap-3">
           <span class="support-ticket-number">${escapeHtml(ticket.ticketNumber)}</span>
@@ -476,12 +579,12 @@ export class AdminSupportController {
     }
   }
 
-  async changeStatus(status) {
+  async changeStatus(status, ticketId = this.selectedId) {
     try {
-      await this.service.updateStatus(this.selectedId, status);
+      await this.service.updateStatus(ticketId, status);
       await Promise.all([
         this.load(),
-        this.open(this.selectedId),
+        this.selectedId === ticketId ? this.open(ticketId) : Promise.resolve(),
         this.loadSummary(),
       ]);
       window.toast?.success(
@@ -493,7 +596,7 @@ export class AdminSupportController {
         "Không thể cập nhật trạng thái",
         error.message || "Vui lòng thử lại.",
       );
-      await this.open(this.selectedId);
+      if (this.selectedId === ticketId) await this.open(ticketId);
     }
   }
 
@@ -538,7 +641,7 @@ export class AdminSupportController {
       await Promise.all([
         this.load(),
         this.loadSummary(),
-        this.open(this.selectedId),
+        this.selectedId === ticketId ? this.open(ticketId) : Promise.resolve(),
       ]);
     } catch (error) {
       window.toast?.error(

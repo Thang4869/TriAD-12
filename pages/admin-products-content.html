@@ -1,81 +1,107 @@
 <section class="admin-workspace-page min-h-screen">
   <div class="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
-    <div class="admin-workspace-layout grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
+    <div
+      class="admin-workspace-layout grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)]"
+    >
       <aside class="admin-sidebar h-fit lg:sticky lg:top-28">
         <div class="admin-sidebar-brand">
-          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand-accent">TriAD Workspace</p>
+          <p
+            class="text-xs font-semibold uppercase tracking-[0.18em] text-brand-accent"
+          >
+            TriAD Workspace
+          </p>
           <h2 class="mt-1 text-xl font-bold">Quản trị hệ thống</h2>
         </div>
         <nav class="admin-sidebar-nav" aria-label="Điều hướng quản trị">
-  <p class="admin-sidebar-group">WORKSPACE</p>
-  <a href="./admin-dashboard.html"><i class="ph ph-squares-four"></i><span>Tổng quan</span></a>
-  <p class="admin-sidebar-group">STORE</p>
-  <a href="./admin-products.html" aria-current="page"><i class="ph ph-package"></i><span>Sản phẩm</span></a>
-  <p class="admin-sidebar-group">OPERATIONS</p>
-  <a href="./admin-management.html#users"><i class="ph ph-users"></i><span>Người dùng</span></a>
-  <a href="./admin-management.html#orders"><i class="ph ph-receipt"></i><span>Đơn hàng</span></a>
-  <a href="./admin-management.html#reviews"><i class="ph ph-star"></i><span>Đánh giá</span></a>
-  <a href="./admin-management.html#audit-logs"><i class="ph ph-shield-check"></i><span>Nhật ký hoạt động</span></a>
-  <p class="admin-sidebar-group">CUSTOMER CARE</p>
-  <a href="./admin-support.html"><i class="ph ph-headset"></i><span>Support Desk</span></a>
-</nav>
+          <p class="admin-sidebar-group">WORKSPACE</p>
+          <a href="./admin-dashboard.html"
+            ><i class="ph ph-squares-four"></i><span>Tổng quan</span></a
+          >
+          <p class="admin-sidebar-group">STORE</p>
+          <a href="./admin-products.html" aria-current="page"
+            ><i class="ph ph-package"></i><span>Sản phẩm</span></a
+          >
+          <p class="admin-sidebar-group">IDENTITY</p>
+          <a href="./admin-management.html#users"
+            ><i class="ph ph-users"></i><span>Người dùng</span></a
+          >
+          <p class="admin-sidebar-group">COMMERCE</p>
+          <a href="./admin-management.html#orders"
+            ><i class="ph ph-receipt"></i><span>Đơn hàng</span></a
+          >
+          <p class="admin-sidebar-group">FEEDBACK</p>
+          <a href="./admin-management.html#reviews"
+            ><i class="ph ph-star"></i><span>Đánh giá</span></a
+          >
+          <p class="admin-sidebar-group">AUDIT</p>
+          <a href="./admin-management.html#audit-logs"
+            ><i class="ph ph-shield-check"></i><span>Nhật ký hoạt động</span></a
+          >
+          <p class="admin-sidebar-group">CUSTOMER CARE</p>
+          <a href="./admin-support.html"
+            ><i class="ph ph-headset"></i><span>Support Desk</span></a
+          >
+        </nav>
       </aside>
       <main class="min-w-0">
-    <!-- Header -->
-    <div class="admin-page-header mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <span
-          class="text-sm font-medium text-brand-accent tracking-widest uppercase"
-          >Admin</span
+        <!-- Header -->
+        <div
+          class="admin-page-header mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
         >
-        <h1 class="text-3xl md:text-4xl font-bold mt-1">Quản lý Sản phẩm</h1>
-        <p class="text-brand-gray mt-1">
-          Thêm, sửa, xoá sản phẩm trong cửa hàng
-        </p>
-      </div>
-      <div class="flex gap-3">
-        <a
-          href="./admin-dashboard.html"
-          class="admin-button admin-button-secondary"
-        >
-          <i class="ph ph-arrow-left"></i> Về Dashboard
-        </a>
-        <button
-          id="btn-add-product"
-          class="admin-button admin-button-primary"
-        >
-          <i class="ph ph-plus"></i> Thêm sản phẩm
-        </button>
-      </div>
-    </div>
+          <div>
+            <span
+              class="text-sm font-medium text-brand-accent tracking-widest uppercase"
+              >Admin</span
+            >
+            <h1 class="text-3xl md:text-4xl font-bold mt-1">
+              Quản lý Sản phẩm
+            </h1>
+            <p class="text-brand-gray mt-1">
+              Thêm, sửa, xoá sản phẩm trong cửa hàng
+            </p>
+          </div>
+          <div class="flex gap-3">
+            <a
+              href="./admin-dashboard.html"
+              class="admin-button admin-button-secondary"
+            >
+              <i class="ph ph-arrow-left"></i> Về Dashboard
+            </a>
+            <button
+              id="btn-add-product"
+              class="admin-button admin-button-primary"
+            >
+              <i class="ph ph-plus"></i> Thêm sản phẩm
+            </button>
+          </div>
+        </div>
 
-    <!-- Bảng sản phẩm -->
-    <div class="admin-workspace-card admin-workspace-table overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="bg-gray-50 border-b border-gray-100">
-            <tr>
-              <th class="px-6 py-4 font-semibold">Sản phẩm</th>
-              <th class="px-6 py-4 font-semibold">Danh mục</th>
-              <th class="px-6 py-4 font-semibold">Giá</th>
-              <th class="px-6 py-4 font-semibold">Kho</th>
-              <th class="px-6 py-4 font-semibold">Trạng thái</th>
-              <th class="px-6 py-4 font-semibold text-right">Hành động</th>
-            </tr>
-          </thead>
-          <tbody
-            id="admin-products-table-body"
-            class="divide-y divide-gray-100"
+        <section class="admin-products-workspace">
+          <div class="admin-products-toolbar">
+            <label class="admin-products-search">
+              <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+              <input
+                id="admin-products-search"
+                type="search"
+                maxlength="120"
+                placeholder="Tìm tên sản phẩm hoặc danh mục..."
+                autocomplete="off"
+              />
+            </label>
+            <p class="text-xs text-slate-500">
+              Kéo thẻ giữa hai cột để bật hoặc ẩn sản phẩm.
+            </p>
+          </div>
+          <div
+            id="admin-products-board"
+            class="admin-products-board"
+            aria-live="polite"
           >
-            <tr>
-              <td colspan="6" class="px-6 py-10 text-center text-gray-400">
-                Đang tải dữ liệu...
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+            <div class="admin-loading p-8 text-center">
+              Đang tải dữ liệu sản phẩm...
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   </div>

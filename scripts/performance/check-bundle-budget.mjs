@@ -9,6 +9,8 @@ const limits = {
   initialCssGzipKiB: 18,
   adminSupportJavaScriptGzipKiB: 16,
   adminSupportCssGzipKiB: 4,
+  adminProductsJavaScriptGzipKiB: 8,
+  adminProductsCssGzipKiB: 4,
 };
 
 async function collectAssets(directory) {
@@ -52,17 +54,28 @@ const adminSupportJavaScript = javascript.filter(({ file }) =>
 const adminSupportCss = stylesheets.filter(({ file }) =>
   /(?:^|\/)admin-support-[^/]+\.css$/i.test(file),
 );
+const adminProductsJavaScript = javascript.filter(({ file }) =>
+  /(?:^|\/)admin-products-[^/]+\.js$/i.test(file),
+);
+const adminProductsCss = stylesheets.filter(({ file }) =>
+  /(?:^|\/)admin-products-[^/]+\.css$/i.test(file),
+);
 const initialJavaScript = javascript.filter(
-  (asset) => !adminSupportJavaScript.includes(asset),
+  (asset) =>
+    !adminSupportJavaScript.includes(asset) &&
+    !adminProductsJavaScript.includes(asset),
 );
 const initialCss = stylesheets.filter(
-  (asset) => !adminSupportCss.includes(asset),
+  (asset) =>
+    !adminSupportCss.includes(asset) && !adminProductsCss.includes(asset),
 );
 const sum = (items) => items.reduce((total, item) => total + item.gzipKiB, 0);
 const totalJavaScript = sum(initialJavaScript);
 const totalCss = sum(initialCss);
 const supportJavaScript = sum(adminSupportJavaScript);
 const supportCss = sum(adminSupportCss);
+const productsJavaScript = sum(adminProductsJavaScript);
+const productsCss = sum(adminProductsCss);
 const largestJavaScript = Math.max(
   0,
   ...javascript.map(({ gzipKiB }) => gzipKiB),
@@ -90,6 +103,21 @@ console.log(
   `Admin Support lazy CSS: ${supportCss.toFixed(2)} / ${limits.adminSupportCssGzipKiB} KiB`,
 );
 
+console.log(
+  "Admin Products lazy JavaScript: " +
+    productsJavaScript.toFixed(2) +
+    " / " +
+    limits.adminProductsJavaScriptGzipKiB +
+    " KiB",
+);
+console.log(
+  "Admin Products lazy CSS: " +
+    productsCss.toFixed(2) +
+    " / " +
+    limits.adminProductsCssGzipKiB +
+    " KiB",
+);
+
 const violations = [];
 if (totalJavaScript > limits.initialJavaScriptGzipKiB)
   violations.push("initial JavaScript gzip budget exceeded");
@@ -101,6 +129,10 @@ if (supportJavaScript > limits.adminSupportJavaScriptGzipKiB)
   violations.push("Admin Support lazy JavaScript gzip budget exceeded");
 if (supportCss > limits.adminSupportCssGzipKiB)
   violations.push("Admin Support lazy CSS gzip budget exceeded");
+if (productsJavaScript > limits.adminProductsJavaScriptGzipKiB)
+  violations.push("Admin Products lazy JavaScript gzip budget exceeded");
+if (productsCss > limits.adminProductsCssGzipKiB)
+  violations.push("Admin Products lazy CSS gzip budget exceeded");
 if (violations.length) {
   for (const violation of violations) console.error(`::error::${violation}`);
   process.exit(1);

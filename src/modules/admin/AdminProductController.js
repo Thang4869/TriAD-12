@@ -1,16 +1,22 @@
+import "../../styles/components/admin-dashboard.css";
+import "../../styles/components/admin-operations.css";
 import { AdminService } from "./AdminService.js";
 import { authService } from "../auth/AuthService.js";
 
 const FALLBACK_IMAGE = "https://via.placeholder.com/40";
 
 function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  })[character]);
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[character],
+  );
 }
 
 function sanitizeImageUrl(value) {
@@ -31,11 +37,12 @@ export class AdminProductController {
   constructor() {
     this.service = new AdminService();
     this.products = [];
+    this.searchQuery = "";
     this._bindEvents();
   }
 
   async init() {
-    if (!document.getElementById("admin-products-table-body")) return;
+    if (!document.getElementById("admin-products-board")) return;
     if (
       !authService.isAuthenticated ||
       authService.getCurrentUser()?.role !== "ADMIN"
@@ -47,88 +54,172 @@ export class AdminProductController {
   }
 
   async loadProducts() {
-    const tbody = document.getElementById("admin-products-table-body");
-    if (!tbody) return;
-
-    tbody.innerHTML =
-      '<tr><td colspan="6" class="px-6 py-10 text-center text-gray-400">Đang tải...</td></tr>';
+    const board = document.getElementById("admin-products-board");
+    if (!board) return;
+    board.innerHTML =
+      '<div class="admin-loading p-8 text-center">Đang tải dữ liệu sản phẩm...</div>';
 
     try {
       const res = await this.service.getProducts({}, 1, 50);
       this.products = res.products || [];
-      this.renderTable();
+      this.renderBoard();
     } catch (error) {
-      const row = document.createElement("tr");
-      const cell = document.createElement("td");
-      cell.colSpan = 6;
-      cell.className = "px-6 py-10 text-center text-red-500";
-      cell.textContent = `Lỗi: ${error?.message || "Không thể tải sản phẩm"}`;
-      row.append(cell);
-      tbody.replaceChildren(row);
+      board.textContent =
+        "Không thể tải sản phẩm: " + (error?.message || "Vui lòng thử lại.");
+      board.classList.add("admin-products-error");
     }
   }
 
-  renderTable() {
-    const tbody = document.getElementById("admin-products-table-body");
-    if (!tbody) return;
-
-    if (this.products.length === 0) {
-      tbody.innerHTML =
-        '<tr><td colspan="6" class="px-6 py-10 text-center text-gray-400">Chưa có sản phẩm nào</td></tr>';
+  renderBoard() {
+    const board = document.getElementById("admin-products-board");
+    if (!board) return;
+    const query = this.searchQuery.toLocaleLowerCase("vi");
+    const products = this.products.filter((product) =>
+      [product.name, product.category, product.slug].some((value) =>
+        String(value || "")
+          .toLocaleLowerCase("vi")
+          .includes(query),
+      ),
+    );
+    const lanes = [
+      { active: true, title: "Đang kinh doanh", icon: "ph-storefront" },
+      { active: false, title: "Đã ẩn", icon: "ph-eye-slash" },
+    ];
+    if (!products.length) {
+      board.innerHTML =
+        '<div class="admin-products-empty">Không tìm thấy sản phẩm phù hợp.</div>';
       return;
     }
-
-    tbody.innerHTML = this.products
-      .map((product) => {
-        const imageUrl = escapeHtml(sanitizeImageUrl(product.images?.[0]));
-        const productId = escapeHtml(product.id);
-        const name = escapeHtml(product.name);
-        const slug = escapeHtml(product.slug);
-        const category = escapeHtml(product.category);
-        const price = Number(product.price).toLocaleString("vi-VN");
-        const stock = escapeHtml(product.stock);
-        const statusClass = product.isActive
-          ? "bg-green-100 text-green-700"
-          : "bg-red-100 text-red-700";
-        const statusLabel = product.isActive ? "Hoạt động" : "Đã ẩn";
-        const action = product.isActive ? "delete" : "restore";
-        const actionClass = product.isActive
-          ? "text-red-600 hover:text-red-800"
-          : "text-green-600 hover:text-green-800";
-        const actionIcon = product.isActive
-          ? "ph-trash"
-          : "ph-arrow-counter-clockwise";
-
-        return `
-          <tr class="hover:bg-gray-50 transition-colors">
-            <td class="px-6 py-4">
-              <div class="flex items-center gap-3">
-                <img src="${imageUrl}" class="w-10 h-10 rounded object-cover border" alt="">
-                <div>
-                  <p class="font-medium text-gray-900">${name}</p>
-                  <p class="text-xs text-gray-500">${slug}</p>
-                </div>
-              </div>
-            </td>
-            <td class="px-6 py-4">${category}</td>
-            <td class="px-6 py-4 font-medium">${price} ₫</td>
-            <td class="px-6 py-4">${stock}</td>
-            <td class="px-6 py-4">
-              <span class="px-2.5 py-1 rounded-full text-xs font-medium ${statusClass}">
-                ${statusLabel}
-              </span>
-            </td>
-            <td class="px-6 py-4 text-right space-x-2">
-              <button data-action="edit" data-id="${productId}" class="text-blue-600 hover:text-blue-800"><i class="ph ph-pencil-simple text-lg"></i></button>
-              <button data-action="${action}" data-id="${productId}" class="${actionClass}"><i class="ph ${actionIcon} text-lg"></i></button>
-            </td>
-          </tr>
-        `;
+    board.innerHTML = lanes
+      .map((lane) => {
+        const items = products.filter(
+          (product) => Boolean(product.isActive) === lane.active,
+        );
+        const cards = items.length
+          ? items
+              .map((product) => {
+                const image = escapeHtml(sanitizeImageUrl(product.images?.[0]));
+                const id = escapeHtml(product.id);
+                const name = escapeHtml(product.name);
+                const category = escapeHtml(
+                  product.category || "Chưa phân loại",
+                );
+                const price = Number(product.price || 0).toLocaleString(
+                  "vi-VN",
+                );
+                const stock = Number(product.stock || 0);
+                const lowStock = lane.active && stock <= 5;
+                const action = lane.active ? "delete" : "restore";
+                const actionLabel = lane.active
+                  ? "Ẩn sản phẩm"
+                  : "Hiển thị lại";
+                return (
+                  '<article class="admin-product-card" draggable="true" data-product-id="' +
+                  id +
+                  '">' +
+                  '<div class="admin-product-card-image"><img src="' +
+                  image +
+                  '" alt="" loading="lazy"></div>' +
+                  '<div class="admin-product-card-content"><div class="admin-product-card-tags"><span>' +
+                  category +
+                  "</span>" +
+                  (lowStock
+                    ? '<span class="is-low-stock">Sắp hết hàng</span>'
+                    : "") +
+                  "</div>" +
+                  "<h3>" +
+                  name +
+                  '</h3><p class="admin-product-price">' +
+                  price +
+                  " ₫</p>" +
+                  '<div class="admin-product-card-meta"><span><i class="ph ph-package"></i> ' +
+                  stock +
+                  " trong kho</span>" +
+                  '<span class="admin-product-card-actions"><button type="button" data-action="edit" data-id="' +
+                  id +
+                  '">Sửa</button>' +
+                  '<button type="button" data-action="' +
+                  action +
+                  '" data-id="' +
+                  id +
+                  '">' +
+                  actionLabel +
+                  "</button></span></div></div></article>"
+                );
+              })
+              .join("")
+          : '<div class="admin-products-lane-empty">Chưa có sản phẩm</div>';
+        return (
+          '<section class="admin-products-lane" data-product-lane="' +
+          (lane.active ? "active" : "hidden") +
+          '">' +
+          '<header><span><i class="ph ' +
+          lane.icon +
+          '"></i>' +
+          lane.title +
+          "</span><strong>" +
+          items.length +
+          "</strong></header>" +
+          '<div class="admin-products-lane-cards">' +
+          cards +
+          "</div></section>"
+        );
       })
       .join("");
   }
 
   _bindEvents() {
+    document
+      .getElementById("admin-products-search")
+      ?.addEventListener("input", (event) => {
+        this.searchQuery = event.currentTarget.value.trim();
+        this.renderBoard();
+      });
+    const board = document.getElementById("admin-products-board");
+    board?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-action]");
+      if (!button) return;
+      const id = button.dataset.id;
+      if (button.dataset.action === "edit") this.handleEdit(id);
+      if (button.dataset.action === "delete") this.handleDelete(id);
+      if (button.dataset.action === "restore") this.handleRestore(id);
+    });
+    board?.addEventListener("dragstart", (event) => {
+      const card = event.target.closest("[data-product-id]");
+      if (!card) return;
+      event.dataTransfer?.setData("text/plain", card.dataset.productId);
+      if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+      card.classList.add("is-dragging");
+    });
+    board?.addEventListener("dragend", (event) => {
+      event.target
+        .closest("[data-product-id]")
+        ?.classList.remove("is-dragging");
+      board
+        .querySelectorAll("[data-product-lane]")
+        .forEach((lane) => lane.classList.remove("is-drop-target"));
+    });
+    board?.addEventListener("dragover", (event) => {
+      const lane = event.target.closest("[data-product-lane]");
+      if (!lane) return;
+      event.preventDefault();
+      lane.classList.add("is-drop-target");
+    });
+    board?.addEventListener("drop", (event) => {
+      const lane = event.target.closest("[data-product-lane]");
+      if (!lane) return;
+      event.preventDefault();
+      const id = event.dataTransfer?.getData("text/plain");
+      const product = this.products.find((item) => item.id === id);
+      if (
+        !product ||
+        product.isActive === (lane.dataset.productLane === "active")
+      )
+        return;
+      if (lane.dataset.productLane === "hidden") void this.handleDelete(id);
+      else void this.handleRestore(id);
+    });
+
     // Nút mở modal Thêm
     document
       .getElementById("btn-add-product")
@@ -144,20 +235,6 @@ export class AdminProductController {
     document
       .getElementById("product-form")
       ?.addEventListener("submit", (e) => this.handleSubmit(e));
-
-    // Click bảng
-    document
-      .getElementById("admin-products-table-body")
-      ?.addEventListener("click", (e) => {
-        const btn = e.target.closest("[data-action]");
-        if (!btn) return;
-        const id = btn.dataset.id;
-        const action = btn.dataset.action;
-
-        if (action === "edit") this.handleEdit(id);
-        if (action === "delete") this.handleDelete(id);
-        if (action === "restore") this.handleRestore(id);
-      });
   }
 
   openModal(product = null) {

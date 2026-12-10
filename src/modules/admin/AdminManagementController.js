@@ -1,3 +1,5 @@
+import "../../styles/components/admin-dashboard.css";
+import "../../styles/components/admin-operations.css";
 import { authService } from "../auth/AuthService.js";
 import { AdminManagementService } from "./AdminManagementService.js";
 

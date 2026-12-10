@@ -640,8 +640,8 @@ describe("AuthController", () => {
     ).toBe(false);
     expect(admin.classList.contains("hidden")).toBe(false);
     expect(mobileAdmin.classList.contains("hidden")).toBe(false);
-    expect(supportStaff.classList.contains("hidden")).toBe(false);
-    expect(mobileSupportStaff.classList.contains("hidden")).toBe(false);
+    expect(supportStaff.classList.contains("hidden")).toBe(true);
+    expect(mobileSupportStaff.classList.contains("hidden")).toBe(true);
 
     authService.getCurrentUser.mockReturnValue({
       firstName: "Admin",

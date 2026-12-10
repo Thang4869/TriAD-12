@@ -25,6 +25,7 @@ const viewports = [
 ];
 
 async function mockSupportApi(page) {
+  const statusUpdates = [];
   await page.route("**/api/**", async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;
@@ -42,6 +43,15 @@ async function mockSupportApi(page) {
             },
           },
         },
+      });
+    }
+    if (
+      path.endsWith("/admin/support/ticket-1/status") &&
+      route.request().method() === "PATCH"
+    ) {
+      statusUpdates.push(route.request().postDataJSON());
+      return route.fulfill({
+        json: { data: { status: route.request().postDataJSON().status } },
       });
     }
     if (path.endsWith("/admin/support/ticket-1")) {
@@ -73,6 +83,7 @@ async function mockSupportApi(page) {
       },
     });
   });
+  return statusUpdates;
 }
 
 test("Support Desk dashboard remains usable without horizontal overflow", async ({
@@ -93,6 +104,7 @@ test("Support Desk dashboard remains usable without horizontal overflow", async 
     await expect(page.locator("#support-desk-list")).toContainText(
       "SUP-2026-ABCD1234",
     );
+    await expect(page.locator("[data-status-lane]")).toHaveCount(4);
 
     const documentWidth = await page.evaluate(
       () => document.documentElement.scrollWidth,
@@ -113,6 +125,8 @@ test("Support Desk filters ticket categories and opens the correct recovery cont
     waitUntil: "domcontentloaded",
   });
 
+  await expect(page.locator('[data-ticket-id="ticket-1"]')).toBeVisible();
+
   await page
     .locator('[data-support-type="ACCOUNT_RECOVERY"]')
     .evaluate((button) => button.click());
@@ -130,4 +144,36 @@ test("Support Desk filters ticket categories and opens the correct recovery cont
   await expect(page.locator("#support-desk-detail")).toContainText(
     "Không yêu cầu hoặc lưu mật khẩu",
   );
+});
+
+test("Support Desk drag-and-drop persists a ticket status change", async ({
+  page,
+}) => {
+  const statusUpdates = await mockSupportApi(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/pages/admin-support.html", {
+    waitUntil: "domcontentloaded",
+  });
+
+  const ticketCard = page.locator('[data-ticket-id="ticket-1"]');
+  const targetLane = page.locator('[data-status-lane="IN_PROGRESS"]');
+  await expect(ticketCard).toBeVisible();
+  await page.evaluate(() => {
+    const card = document.querySelector('[data-ticket-id="ticket-1"]');
+    const lane = document.querySelector('[data-status-lane="IN_PROGRESS"]');
+    const transfer = new DataTransfer();
+    card.dispatchEvent(
+      new DragEvent("dragstart", { bubbles: true, dataTransfer: transfer }),
+    );
+    lane.dispatchEvent(
+      new DragEvent("drop", {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: transfer,
+      }),
+    );
+  });
+
+  await expect.poll(() => statusUpdates.length).toBe(1);
+  expect(statusUpdates[0]).toEqual({ status: "IN_PROGRESS" });
 });

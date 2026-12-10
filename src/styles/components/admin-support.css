@@ -414,3 +414,158 @@
     min-height: 20rem;
   }
 }
+
+/* Kanban workspace */
+.support-toolbar {
+  display: grid;
+  gap: 0.9rem;
+}
+.support-status-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.support-status-filters button {
+  min-height: 2.2rem;
+  border: 1px solid #e1e7f0;
+  border-radius: 0.65rem;
+  background: #fff;
+  padding: 0.45rem 0.75rem;
+  color: #68758b;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.support-status-filters button:hover,
+.support-status-filters button.is-active {
+  border-color: #cbd8f7;
+  background: #edf2ff;
+  color: #3158b5;
+}
+.support-board-toolbar,
+.support-ticket-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.support-kanban-board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(245px, 1fr));
+  gap: 0.8rem;
+  align-items: start;
+  overflow-x: auto;
+  padding: 0.15rem 0.1rem 0.75rem;
+  scroll-snap-type: x proximity;
+}
+.support-kanban-lane {
+  min-width: 0;
+  min-height: 21rem;
+  border: 1px solid #e5eaf2;
+  border-radius: 0.9rem;
+  background: #f6f8fc;
+  padding: 0.7rem;
+  scroll-snap-align: start;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+.support-kanban-lane.is-drop-target {
+  border-color: #7695e4;
+  background: #edf3ff;
+}
+.support-kanban-lane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0.15rem 0.7rem;
+  color: #47566f;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.support-kanban-lane-header > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.support-kanban-count {
+  display: grid;
+  min-width: 1.55rem;
+  height: 1.55rem;
+  place-items: center;
+  border-radius: 999px;
+  background: #e8edf5;
+  color: #59677e;
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+}
+.support-kanban-cards {
+  display: grid;
+  gap: 0.6rem;
+}
+.support-ticket-card {
+  cursor: grab;
+  gap: 0.65rem;
+  box-shadow: 0 2px 7px rgb(27 45 82 / 4%);
+}
+.support-ticket-card:active {
+  cursor: grabbing;
+}
+.support-ticket-card.is-dragging {
+  opacity: 0.45;
+  transform: rotate(1deg);
+}
+.support-ticket-open {
+  display: grid;
+  min-width: 0;
+  gap: 0.4rem;
+  text-align: left;
+}
+.support-ticket-open:focus-visible {
+  outline: 2px solid #7895df;
+  outline-offset: 3px;
+}
+.support-ticket-drag-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #a0a9b8;
+  font-size: 0.62rem;
+}
+.support-kanban-empty {
+  display: grid;
+  min-height: 5rem;
+  place-items: center;
+  border: 1px dashed #d7deea;
+  border-radius: 0.7rem;
+  color: #a0a9b8;
+  font-size: 0.68rem;
+}
+.support-board-pagination {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+@media (min-width: 1280px) {
+  .support-toolbar {
+    grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.4fr);
+    align-items: center;
+  }
+}
+@media (max-width: 640px) {
+  .support-kanban-board {
+    grid-template-columns: repeat(4, minmax(82vw, 1fr));
+  }
+  .support-board-pagination .admin-button {
+    flex: 1;
+  }
+}
+.support-ticket-list {
+  display: block;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+}
+.support-kanban-board {
+  overflow-x: auto;
+}

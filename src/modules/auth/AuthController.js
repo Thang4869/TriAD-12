@@ -490,7 +490,7 @@ export class AuthController {
     btn.setAttribute("aria-expanded", "false");
 
     const isAdmin = user?.role === "ADMIN";
-    const isSupportStaff = isAdmin || user?.role === "SUPPORT";
+    const isSupportStaff = user?.role === "SUPPORT";
     const menu = document.getElementById("account-menu");
     const menuName = document.getElementById("account-menu-name");
     const menuEmail = document.getElementById("account-menu-email");
