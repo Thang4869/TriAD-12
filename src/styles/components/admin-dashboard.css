@@ -488,3 +488,29 @@
     margin-top: 0.65rem;
   }
 }
+
+
+/* Dense operations mode: preserve legibility while returning space to the data. */
+.admin-dashboard-page,
+.admin-workspace-page { padding-block: clamp(.75rem, 1.5vw, 1.35rem); }
+.admin-dashboard-layout,
+.admin-workspace-layout { gap: .85rem !important; }
+.admin-sidebar { padding: .75rem; border-radius: .9rem; }
+.admin-sidebar-brand { padding: .2rem .4rem .75rem; }
+.admin-sidebar-nav { gap: .2rem; padding-top: .65rem; }
+.admin-sidebar-nav a { min-height: 2.35rem; padding: .5rem .65rem; font-size: .8rem; }
+.admin-panel,
+.admin-workspace-page .admin-workspace-card { padding: .9rem; border-radius: .9rem; }
+.admin-kpi-card { padding: .85rem !important; }
+.admin-kpi-icon,
+.admin-panel-icon { width: 2rem; height: 2rem; border-radius: .65rem; font-size: 1rem; }
+.admin-kpi-value { margin-top: .65rem; font-size: clamp(1.4rem, 2.3vw, 1.85rem); }
+.admin-kpi-caption { margin-top: .25rem; font-size: .68rem; }
+.admin-panel-heading { margin-bottom: .75rem; }
+.admin-panel-heading h2 { font-size: .95rem; }
+.admin-button { min-height: 2.35rem; padding: .5rem .8rem; font-size: .78rem; }
+.admin-table th,
+.admin-table td { padding: .55rem .65rem; }
+@media (min-width: 1024px) {
+  .admin-sidebar { position: sticky; top: 5.5rem; }
+}
