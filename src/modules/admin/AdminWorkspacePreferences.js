@@ -1,0 +1,32 @@
+const STORAGE_KEY = "triad_admin_sidebar_compact";
+
+function readCompactPreference() {
+  try {
+    return globalThis.localStorage?.getItem(STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function applyCompactPreference(compact) {
+  globalThis.document?.body?.classList.toggle("admin-sidebar-compact", compact);
+  globalThis.document?.querySelectorAll("[data-admin-sidebar-toggle]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(compact));
+    button.setAttribute("aria-label", compact ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng");
+    button.title = compact ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng";
+  });
+}
+
+applyCompactPreference(readCompactPreference());
+
+globalThis.document?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-admin-sidebar-toggle]");
+  if (!button) return;
+  const compact = !globalThis.document.body.classList.contains("admin-sidebar-compact");
+  applyCompactPreference(compact);
+  try {
+    globalThis.localStorage?.setItem(STORAGE_KEY, String(compact));
+  } catch {
+    // Keep the preference for the current page when storage is unavailable.
+  }
+});
