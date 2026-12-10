@@ -14,6 +14,8 @@ function applyCompactPreference(compact) {
     button.setAttribute("aria-pressed", String(compact));
     button.setAttribute("aria-label", compact ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng");
     button.title = compact ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng";
+    const label = button.querySelector("span");
+    if (label) label.textContent = compact ? "Mở rộng" : "Thu gọn";
   });
 }
 
