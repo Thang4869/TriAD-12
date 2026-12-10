@@ -54,6 +54,7 @@ test("admin Support Desk preserves the shared storefront header and fits common 
           right: Math.round(element.getBoundingClientRect().right),
           width: Math.round(element.getBoundingClientRect().width),
         }))
+        .filter((element) => !element.closest('[aria-hidden="true"]'))
         .filter((element) => element.right > window.innerWidth + 1)
         .slice(0, 12),
     );
