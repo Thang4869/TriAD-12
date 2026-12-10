@@ -535,11 +535,12 @@ export class AuthController {
       this._pendingAction = null;
       if (typeof pending === "function") pending();
     } catch (error) {
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : "Có lỗi xảy ra, vui lòng thử lại.";
-      this._showError(message);
+      this._showError(
+        this._formatApiErrorMessage(
+          error,
+          "Có lỗi xảy ra, vui lòng thử lại.",
+        ),
+      );
     } finally {
       if (submitBtn) submitBtn.disabled = false;
     }
@@ -633,12 +634,13 @@ export class AuthController {
       this._pendingAction = null;
       if (typeof pending === "function") pending();
     } catch (error) {
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : "Không thể xác minh mã. Vui lòng thử lại.";
       this._totpRetryReady = true;
-      this._showError(message);
+      this._showError(
+        this._formatApiErrorMessage(
+          error,
+          "Không thể xác minh mã. Vui lòng thử lại.",
+        ),
+      );
       document.getElementById("auth-totp-code")?.focus();
     } finally {
       if (submit) submit.disabled = false;
@@ -709,6 +711,32 @@ export class AuthController {
     mobileSupportStaffLink?.classList.toggle("hidden", !isSupportAgent);
     adminLink?.classList.toggle("hidden", !isAdmin);
     mobileAdminLink?.classList.toggle("hidden", !isAdmin);
+  }
+
+  _formatApiErrorMessage(error, fallbackMessage) {
+    if (!(error instanceof ApiError)) return fallbackMessage;
+    if (error.status !== 429) return error.message;
+
+    const retryAfter = error.retryAfter;
+    let retrySeconds = Number(retryAfter);
+    if (!Number.isFinite(retrySeconds)) {
+      const retryAt = Date.parse(retryAfter || "");
+      retrySeconds = Number.isNaN(retryAt)
+        ? NaN
+        : Math.ceil((retryAt - Date.now()) / 1000);
+    }
+
+    if (!Number.isFinite(retrySeconds) || retrySeconds <= 0) {
+      return "Bạn đã thử quá nhiều lần. Vui lòng chờ một lúc rồi thử lại.";
+    }
+
+    const waitLabel =
+      retrySeconds < 60
+        ? `${Math.ceil(retrySeconds)} giây`
+        : retrySeconds < 3600
+          ? `${Math.ceil(retrySeconds / 60)} phút`
+          : `${Math.ceil(retrySeconds / 3600)} giờ`;
+    return `Bạn đã thử quá nhiều lần. Vui lòng thử lại sau ${waitLabel}.`;
   }
 
   _showError(message) {
