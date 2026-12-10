@@ -8,7 +8,7 @@ const viewports = [
   { width: 1440, height: 900 },
 ];
 
-test("admin Support Desk keeps a focused header and fits common viewports", async ({
+test("admin Support Desk preserves the shared storefront header and fits common viewports", async ({
   page,
 }) => {
   await page.route("**/api/**", async (route) => {
@@ -32,7 +32,12 @@ test("admin Support Desk keeps a focused header and fits common viewports", asyn
 
     await expect(page.locator("body")).toHaveClass(/admin-route/);
     await expect(page.locator("#main-header")).toBeVisible();
-    await expect(page.locator("#main-header nav")).toBeHidden();
+    if (viewport.width >= 1024) {
+      await expect(page.locator("#main-header nav")).toBeVisible();
+    } else {
+      await expect(page.locator("#main-header nav")).toBeHidden();
+    }
+    await expect(page.locator("#account-btn")).toBeVisible();
     await expect(page.locator(".admin-sidebar")).toBeVisible();
 
     const diagnostics = await page.evaluate(() =>
