@@ -8,8 +8,12 @@ const DEFAULT_PREFERENCES = Object.freeze({
 });
 
 export class MotionPreferencesService {
-  constructor(storage = globalThis.localStorage, root = globalThis.document?.documentElement) {
-    this.storage = storage;
+  constructor(storage, root = globalThis.document?.documentElement) {
+    try {
+      this.storage = storage ?? globalThis.localStorage;
+    } catch {
+      this.storage = storage ?? null;
+    }
     this.root = root;
     this.preferences = this.load();
     this.apply();
