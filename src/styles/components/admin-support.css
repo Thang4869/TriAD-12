@@ -569,3 +569,179 @@
 .support-kanban-board {
   overflow-x: auto;
 }
+
+
+.support-archive-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+  border-bottom: 1px solid #edf0f5;
+  padding-bottom: .8rem;
+}
+.support-archive-views button {
+  display: inline-flex;
+  min-height: 2.35rem;
+  align-items: center;
+  gap: .5rem;
+  border: 1px solid #e4e9f1;
+  border-radius: 999px;
+  background: #fff;
+  padding: .5rem .85rem;
+  color: #65728a;
+  font-size: .78rem;
+  font-weight: 650;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.support-archive-views button:hover { border-color: #c8d4ee; background: #f8faff; }
+.support-archive-views button.is-active {
+  border-color: #cbd8f7;
+  background: #eef3ff;
+  color: #3158b5;
+}
+.support-archive-views button:focus-visible {
+  outline: 3px solid rgb(66 104 201 / 25%);
+  outline-offset: 2px;
+}
+.support-archive-views button span {
+  min-width: 1.35rem;
+  border-radius: 999px;
+  background: rgb(49 88 181 / 9%);
+  padding: .1rem .35rem;
+  text-align: center;
+  font-size: .68rem;
+}
+.support-archive-notice {
+  border: 1px solid #dbe5fa;
+  border-radius: .85rem;
+  background: #f5f8ff;
+  padding: .85rem 1rem;
+  color: #4a5e8c;
+  font-size: .8rem;
+}
+.support-archive-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: .75rem;
+}
+
+
+.support-view-modes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem;
+  border: 1px solid #e7ebf2;
+  border-radius: .8rem;
+  background: #f8f9fc;
+  padding: .25rem;
+}
+.support-view-modes button {
+  display: inline-flex;
+  min-height: 2.15rem;
+  align-items: center;
+  gap: .4rem;
+  border-radius: .6rem;
+  padding: .45rem .7rem;
+  color: #718096;
+  font-size: .74rem;
+  font-weight: 650;
+}
+.support-view-modes button.is-active {
+  background: #fff;
+  color: #3158b5;
+  box-shadow: 0 1px 4px rgb(25 40 70 / 9%);
+}
+.support-list-view {
+  overflow-x: auto;
+  border: 1px solid #e9edf3;
+  border-radius: .9rem;
+}
+.support-list-view table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+.support-list-view th {
+  background: #f8f9fc;
+  padding: .65rem .8rem;
+  color: #718096;
+  font-size: .68rem;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+.support-list-view td {
+  border-top: 1px solid #edf0f5;
+  padding: .7rem .8rem;
+  color: #526078;
+  vertical-align: middle;
+}
+.support-list-view td strong,
+.support-list-view td small { display: block; }
+.support-list-view td strong { color: #25334d; font-weight: 650; }
+.support-list-view td small { margin-top: .2rem; color: #8792a5; font-size: .7rem; }
+.support-list-ticket-link { color: #3158b5; font-weight: 700; white-space: nowrap; }
+.support-list-ticket-link:hover { text-decoration: underline; }
+.support-grouped-view { display: grid; gap: .85rem; }
+.support-grouped-section {
+  border: 1px solid #e9edf3;
+  border-radius: .9rem;
+  background: #fff;
+  padding: .85rem;
+}
+.support-grouped-section > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: .7rem;
+  color: #35445e;
+  font-size: .82rem;
+  font-weight: 700;
+}
+.support-grouped-section > header span {
+  border-radius: 999px;
+  background: #f0f3f8;
+  padding: .15rem .5rem;
+  color: #65728a;
+  font-size: .68rem;
+}
+.support-grouped-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: .55rem;
+}
+
+
+/* At phone widths, category chips wrap into rows instead of forcing horizontal page scroll. */
+@media (max-width: 639px) {
+  #support-type-filters,
+  .support-type-filters {
+    display: flex;
+    flex-wrap: wrap !important;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: visible !important;
+    box-sizing: border-box;
+    gap: .35rem;
+  }
+  #support-type-filters > button,
+  .support-type-filters > button {
+    flex: 1 1 calc(50% - .35rem) !important;
+    min-width: 0;
+    justify-content: space-between;
+    white-space: normal;
+    padding-inline: .55rem;
+    font-size: .7rem;
+  }
+  #support-type-filters > button span,
+  .support-type-filters > button span { flex: none; }
+  .support-toolbar,
+  .support-board-toolbar,
+  #support-status-filters,
+  #support-archive-views,
+  #support-view-modes,
+  #support-desk-list,
+  .support-ticket-list {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}

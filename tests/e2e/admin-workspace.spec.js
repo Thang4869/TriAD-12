@@ -8,7 +8,7 @@ const viewports = [
   { width: 1440, height: 900 },
 ];
 
-test("admin Support Desk keeps a focused header and fits common viewports", async ({
+test("admin Support Desk preserves the shared storefront header and fits common viewports", async ({
   page,
 }) => {
   await page.route("**/api/**", async (route) => {
@@ -32,28 +32,37 @@ test("admin Support Desk keeps a focused header and fits common viewports", asyn
 
     await expect(page.locator("body")).toHaveClass(/admin-route/);
     await expect(page.locator("#main-header")).toBeVisible();
-    await expect(page.locator("#main-header nav")).toBeHidden();
+    if (viewport.width >= 1024) {
+      await expect(page.locator("#main-header nav")).toBeVisible();
+    } else {
+      await expect(page.locator("#main-header nav")).toBeHidden();
+    }
+    if (viewport.width >= 1024) {
+      await expect(page.locator("#account-btn")).toBeVisible();
+    } else {
+      await expect(page.locator("#mobile-account-btn")).toBeVisible();
+    }
     await expect(page.locator(".admin-sidebar")).toBeVisible();
 
-    const diagnostics = await page.evaluate(() =>
-      Array.from(document.querySelectorAll("body *"))
+    const diagnostics = await page.evaluate(() => ({
+      documentWidth: document.documentElement.scrollWidth,
+      viewportWidth: window.innerWidth,
+      overflowingElements: [document.body, ...document.body.querySelectorAll("*")]
+        .filter((element) => !element.closest('[aria-hidden="true"]'))
         .map((element) => ({
           tag: element.tagName,
           id: element.id,
           className:
             typeof element.className === "string" ? element.className : "",
-          right: Math.round(element.getBoundingClientRect().right),
-          width: Math.round(element.getBoundingClientRect().width),
+          right: Number(element.getBoundingClientRect().right.toFixed(1)),
+          width: Number(element.getBoundingClientRect().width.toFixed(1)),
         }))
-        .filter((element) => element.right > window.innerWidth + 1)
+        .filter((element) => element.right > window.innerWidth)
         .slice(0, 12),
-    );
-    const documentWidth = await page.evaluate(
-      () => document.documentElement.scrollWidth,
-    );
+    }));
 
     expect(
-      documentWidth,
+      diagnostics.documentWidth,
       `Unexpected horizontal overflow at ${viewport.width}px: ${JSON.stringify(diagnostics)}`,
     ).toBeLessThanOrEqual(viewport.width);
   }

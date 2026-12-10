@@ -15,6 +15,7 @@ export class AuthController {
     this._pendingAction = null;
     this._preAuthToken = null;
     this._oauthTOTP = false;
+    this._oauthChallengeCode = null;
     this._totpRetryReady = false;
     this.setupEventListeners();
     this.updateHeaderUI();
@@ -450,9 +451,16 @@ export class AuthController {
         "",
         (window.location.pathname || "/") + (window.location.search || ""),
       );
-      if (provider === "google" || provider === "facebook") {
+      const challengeCode = fragment.get("challenge");
+      if (
+        (provider === "google" || provider === "facebook") &&
+        /^[A-Za-z0-9_-]{43}$/.test(challengeCode || "")
+      ) {
         this.open("login");
-        this._showTOTPChallenge(null, { oauthProvider: provider });
+        this._showTOTPChallenge(null, {
+          oauthProvider: provider,
+          oauthChallengeCode: challengeCode,
+        });
       } else {
         this.open("login");
         this._showError(
@@ -546,14 +554,21 @@ export class AuthController {
     }
   }
 
-  _showTOTPChallenge(preAuthToken, { oauthProvider = null } = {}) {
+  _showTOTPChallenge(
+    preAuthToken,
+    { oauthProvider = null, oauthChallengeCode = null } = {},
+  ) {
     this._totpRetryReady = false;
     const codeInput = document.getElementById("auth-totp-code");
     if (codeInput) codeInput.value = "";
     this._syncTotpCells();
     this._clearError();
     this._oauthTOTP = Boolean(oauthProvider);
-    if (!preAuthToken && !this._oauthTOTP) {
+    this._oauthChallengeCode = this._oauthTOTP ? oauthChallengeCode : null;
+    if (
+      (!preAuthToken && !this._oauthTOTP) ||
+      (this._oauthTOTP && !/^[A-Za-z0-9_-]{43}$/.test(this._oauthChallengeCode || ""))
+    ) {
       this._showError(
         "Không thể khởi tạo xác minh 2FA. Vui lòng đăng nhập lại.",
       );
@@ -575,6 +590,7 @@ export class AuthController {
   _resetTOTPChallenge() {
     this._preAuthToken = null;
     this._oauthTOTP = false;
+    this._oauthChallengeCode = null;
     this._totpRetryReady = false;
     const form = document.getElementById("auth-totp-form");
     form?.classList.add("hidden");
@@ -621,7 +637,7 @@ export class AuthController {
     if (submit) submit.disabled = true;
     try {
       const result = this._oauthTOTP
-        ? await authService.verifyOAuthTOTP(token)
+        ? await authService.verifyOAuthTOTP(token, this._oauthChallengeCode)
         : await authService.verifyTOTP(this._preAuthToken, token);
       this._preAuthToken = null;
       window.toast?.success(

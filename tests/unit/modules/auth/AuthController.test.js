@@ -173,12 +173,17 @@ describe("AuthController", () => {
   });
 
   it("reads a non-secret OAuth TOTP marker and removes it from history", () => {
-    window.history.replaceState(null, "", "/#oauth2fa=1&provider=google");
+    window.history.replaceState(
+      null,
+      "",
+      "/#oauth2fa=1&provider=google&challenge=" + "c".repeat(43),
+    );
 
     controller._handleOAuthCallback();
 
     expect(controller._oauthTOTP).toBe(true);
     expect(controller._preAuthToken).toBeNull();
+    expect(controller._oauthChallengeCode).toBe("c".repeat(43));
     expect(
       document.getElementById("auth-totp-form").classList.contains("hidden"),
     ).toBe(false);
@@ -514,9 +519,11 @@ describe("AuthController", () => {
     expect(controller._preAuthToken).toBeNull();
   });
 
-  it("completes OAuth TOTP using only the HttpOnly challenge cookie", async () => {
+  it("completes OAuth TOTP using the short-lived one-time challenge code", async () => {
+    const challengeCode = "c".repeat(43);
     controller._showTOTPChallenge(null, {
       oauthProvider: "google",
+      oauthChallengeCode: challengeCode,
     });
     document.getElementById("auth-totp-code").value = "123456";
 
@@ -524,6 +531,7 @@ describe("AuthController", () => {
 
     expect(authService.verifyOAuthTOTP).toHaveBeenCalledExactlyOnceWith(
       "123456",
+      challengeCode,
     );
     expect(authService.verifyTOTP).not.toHaveBeenCalled();
     expect(controller._preAuthToken).toBeNull();

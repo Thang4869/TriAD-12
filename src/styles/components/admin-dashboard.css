@@ -488,3 +488,148 @@
     margin-top: 0.65rem;
   }
 }
+
+
+/* Dense operations mode: preserve legibility while returning space to the data. */
+.admin-dashboard-page,
+.admin-workspace-page { padding-block: clamp(.75rem, 1.5vw, 1.35rem); }
+.admin-dashboard-layout,
+.admin-workspace-layout { gap: .85rem !important; }
+.admin-sidebar { padding: .75rem; border-radius: .9rem; }
+.admin-sidebar-brand { padding: .2rem .4rem .75rem; }
+.admin-sidebar-nav { gap: .2rem; padding-top: .65rem; }
+.admin-sidebar-nav a { min-height: 2.35rem; padding: .5rem .65rem; font-size: .8rem; }
+.admin-panel,
+.admin-workspace-page .admin-workspace-card { padding: .9rem; border-radius: .9rem; }
+.admin-kpi-card { padding: .85rem !important; }
+.admin-kpi-icon,
+.admin-panel-icon { width: 2rem; height: 2rem; border-radius: .65rem; font-size: 1rem; }
+.admin-kpi-value { margin-top: .65rem; font-size: clamp(1.4rem, 2.3vw, 1.85rem); }
+.admin-kpi-caption { margin-top: .25rem; font-size: .68rem; }
+.admin-panel-heading { margin-bottom: .75rem; }
+.admin-panel-heading h2 { font-size: .95rem; }
+.admin-button { min-height: 2.35rem; padding: .5rem .8rem; font-size: .78rem; }
+.admin-table th,
+.admin-table td { padding: .55rem .65rem; }
+@media (min-width: 1024px) {
+  .admin-sidebar { position: sticky; top: 5.5rem; }
+}
+
+
+/* Nested worktree navigation keeps real operations discoverable without a tall flat menu. */
+.admin-worktree {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  gap: .3rem;
+}
+.admin-worktree > details {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.admin-worktree > a,
+.admin-worktree details > summary {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 2.45rem;
+  border: 1px solid transparent;
+  border-radius: .7rem;
+  padding: .55rem .7rem;
+  color: #59677e;
+  font-size: .8rem;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+.admin-worktree details > summary::-webkit-details-marker { display: none; }
+.admin-worktree details > summary::after {
+  content: "›";
+  margin-left: auto;
+  color: #9aa6b8;
+  font-size: 1.1rem;
+  transition: transform .18s ease;
+}
+.admin-worktree details[open] > summary::after { transform: rotate(90deg); }
+.admin-worktree details > summary:hover,
+.admin-worktree > a:hover {
+  background: #f6f8fd;
+  color: var(--admin-accent);
+}
+.admin-worktree details[open] > summary {
+  color: #3158b5;
+  background: #f7f9ff;
+}
+.admin-worktree details > a {
+  display: block;
+  width: calc(100% - 1.9rem);
+  max-width: calc(100% - 1.9rem);
+  box-sizing: border-box;
+  margin: .15rem 0 .25rem 1.9rem;
+  border-left: 1px solid #e0e7f2;
+  padding: .48rem .7rem;
+  color: #758198;
+  font-size: .74rem;
+  line-height: 1.35;
+}
+.admin-worktree details > a:hover,
+.admin-worktree a[aria-current="page"] {
+  border-radius: .55rem;
+  background: var(--admin-accent-soft);
+  color: #3158b5;
+}
+.admin-worktree a:focus-visible,
+.admin-worktree summary:focus-visible {
+  outline: 3px solid rgb(66 104 201 / 25%);
+  outline-offset: 2px;
+}
+
+
+.admin-sidebar-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  margin-top: .7rem;
+  border: 1px solid #e5eaf2;
+  border-radius: .65rem;
+  background: #fff;
+  padding: .4rem .6rem;
+  color: #64728a;
+  font-size: .7rem;
+  font-weight: 650;
+}
+.admin-sidebar-toggle:hover { background: #f7f9fd; color: #3158b5; }
+.admin-sidebar-toggle:focus-visible { outline: 3px solid rgb(66 104 201 / 25%); outline-offset: 2px; }
+.admin-sidebar-compact .admin-workspace-layout,
+.admin-sidebar-compact .admin-dashboard-layout {
+  grid-template-columns: 188px minmax(0, 1fr) !important;
+}
+.admin-sidebar-compact .admin-sidebar { padding: .55rem; }
+.admin-sidebar-compact .admin-sidebar-brand h1,
+.admin-sidebar-compact .admin-sidebar-brand h2 {
+  font-size: .95rem;
+}
+.admin-sidebar-compact .admin-worktree > a,
+.admin-sidebar-compact .admin-worktree details > summary {
+  min-height: 2.2rem;
+  padding: .42rem .55rem;
+  font-size: .75rem;
+}
+.admin-sidebar-compact .admin-worktree details > a {
+  margin-left: 1.45rem;
+  padding: .4rem .55rem;
+  font-size: .7rem;
+}
+.admin-sidebar-compact .admin-sidebar-toggle { justify-content: center; width: 100%; }
+
+@media (max-width: 1023px) {
+  .admin-sidebar-compact .admin-workspace-layout,
+  .admin-sidebar-compact .admin-dashboard-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+
+/* Closed fixed drawers may be translated beyond the viewport; clip that hidden overflow on Admin routes. */
+body.admin-route { overflow-x: clip; }

@@ -65,7 +65,11 @@ export class AdminSupportController {
     this.selectedId = null;
     this.page = 1;
     this.totalPages = 1;
-    this.filters = { type: "", status: "", search: "" };
+    this.filters = { type: "", status: "", search: "", archived: false };
+    const savedView = (() => {
+      try { return window.localStorage.getItem("triad_support_view"); } catch { return null; }
+    })();
+    this.viewMode = ["kanban", "list", "grouped"].includes(savedView) ? savedView : "kanban";
     this.loadSequence = 0;
     this.searchTimer = null;
     this.isAdmin = authService.getCurrentUser()?.role === "ADMIN";
@@ -115,6 +119,33 @@ export class AdminSupportController {
       });
 
     document
+      .getElementById("support-view-modes")
+      ?.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-support-view]");
+        if (!button) return;
+        this.viewMode = button.dataset.supportView;
+        try { window.localStorage.setItem("triad_support_view", this.viewMode); } catch { /* session-only preference */ }
+        this.updateViewModeState();
+        void this.load();
+      });
+
+    document
+      .getElementById("support-archive-views")
+      ?.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-support-archive-view]");
+        if (!button) return;
+        this.filters.archived = button.dataset.supportArchiveView === "archived";
+        this.page = 1;
+        this.clearSelection();
+        document.querySelectorAll("[data-support-archive-view]").forEach((item) => {
+          const active = item === button;
+          item.classList.toggle("is-active", active);
+          item.setAttribute("aria-pressed", String(active));
+        });
+        void this.load();
+      });
+
+    document
       .getElementById("support-refresh")
       ?.addEventListener("click", () => void this.refresh());
 
@@ -138,10 +169,19 @@ export class AdminSupportController {
 
     const board = document.getElementById("support-desk-list");
     board?.addEventListener("click", (event) => {
+      if (event.target.closest("[data-archive-ticket]")) {
+        void this.archiveTicket();
+        return;
+      }
+      if (event.target.closest("[data-restore-archive]")) {
+        void this.restoreArchived();
+        return;
+      }
       const button = event.target.closest("[data-ticket-id]");
       if (button) void this.open(button.dataset.ticketId);
     });
     board?.addEventListener("dragstart", (event) => {
+      if (this.filters.archived) return;
       const card = event.target.closest("[data-ticket-id]");
       if (!card) return;
       event.dataTransfer?.setData("text/plain", card.dataset.ticketId);
@@ -199,6 +239,8 @@ export class AdminSupportController {
     });
     detail?.addEventListener("click", (event) => {
       if (event.target.closest("[data-restore-account]")) void this.restore();
+      if (event.target.closest("[data-archive-ticket]")) void this.archiveTicket();
+      if (event.target.closest("[data-restore-archive]")) void this.restoreArchived();
     });
     detail?.addEventListener("change", (event) => {
       if (event.target.id === "support-ticket-status") {
@@ -229,6 +271,8 @@ export class AdminSupportController {
       document.getElementById("support-kpi-waiting").textContent = String(
         status.WAITING_FOR_USER ?? 0,
       );
+      const archiveCount = document.getElementById("support-kpi-archived");
+      if (archiveCount) archiveCount.textContent = String(summary.archived ?? 0);
 
       document.querySelectorAll("[data-type-count]").forEach((element) => {
         const type = element.dataset.typeCount;
@@ -260,6 +304,14 @@ export class AdminSupportController {
     document.querySelectorAll("[data-support-status]").forEach((button) => {
       const active =
         (button.dataset.supportStatus || "") === this.filters.status;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+  }
+
+  updateViewModeState() {
+    document.querySelectorAll("[data-support-view]").forEach((button) => {
+      const active = button.dataset.supportView === this.viewMode;
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-pressed", String(active));
     });
@@ -298,6 +350,7 @@ export class AdminSupportController {
         this.page >= this.totalPages;
 
       root.innerHTML = this.renderBoard(result.tickets || []);
+      this.updateViewModeState();
       this.updateTypeFilterState();
       this.updateStatusFilterState();
       if (this.selectedId) {
@@ -326,7 +379,15 @@ export class AdminSupportController {
   }
 
   renderBoard(tickets) {
-    const lanes = [
+    if (!tickets.length) {
+      return '<div class="support-empty-list"><i class="ph ph-tray" aria-hidden="true"></i><strong>Không tìm thấy phiếu phù hợp</strong><span>Thử thay đổi nhóm hoặc từ khóa tìm kiếm.</span></div>';
+    }
+    if (this.viewMode === "list") return this.renderList(tickets);
+    if (this.viewMode === "grouped") return this.renderGrouped(tickets);
+
+    const lanes = this.filters.archived
+      ? [{ status: "ARCHIVE", title: "Kho lưu trữ", icon: "ph-archive-box" }]
+      : [
       { status: "OPEN", title: "Mới tiếp nhận", icon: "ph-inbox" },
       { status: "IN_PROGRESS", title: "Đang xử lý", icon: "ph-spinner-gap" },
       {
@@ -336,13 +397,12 @@ export class AdminSupportController {
       },
       { status: "CLOSED", title: "Hoàn tất", icon: "ph-check-circle" },
     ];
-    if (!tickets.length) {
-      return '<div class="support-empty-list"><i class="ph ph-tray" aria-hidden="true"></i><strong>Không tìm thấy phiếu phù hợp</strong><span>Thử thay đổi nhóm hoặc từ khóa tìm kiếm.</span></div>';
-    }
     const laneMarkup = lanes
       .map((lane) => {
         const laneTickets = tickets.filter((ticket) =>
-          lane.status === "CLOSED"
+          lane.status === "ARCHIVE"
+            ? true
+            : lane.status === "CLOSED"
             ? ["APPROVED", "REJECTED", "RESOLVED", "CLOSED"].includes(
                 ticket.status,
               )
@@ -350,7 +410,9 @@ export class AdminSupportController {
         );
         const cards = laneTickets.length
           ? laneTickets.map((ticket) => this.renderTicketCard(ticket)).join("")
-          : '<div class="support-kanban-empty">Thả phiếu vào đây</div>';
+          : this.filters.archived
+            ? '<div class="support-kanban-empty">Kho lưu trữ đang trống</div>'
+            : '<div class="support-kanban-empty">Thả phiếu vào đây</div>';
         return (
           '<section class="support-kanban-lane" data-status-lane="' +
           lane.status +
@@ -373,10 +435,34 @@ export class AdminSupportController {
     return '<div class="support-kanban-board">' + laneMarkup + "</div>";
   }
 
+  renderList(tickets) {
+    const rows = tickets.map((ticket) => `
+      <tr>
+        <td><button type="button" data-ticket-id="${escapeHtml(ticket.id)}" class="support-list-ticket-link">${escapeHtml(ticket.ticketNumber)}</button></td>
+        <td><strong>${escapeHtml(ticket.subject)}</strong><small>${escapeHtml(ticket.requesterName)} · ${escapeHtml(ticket.requesterEmail)}</small></td>
+        <td>${escapeHtml(TYPE_LABELS[ticket.type] || ticket.type)}</td>
+        <td><span class="support-status ${statusClass(ticket.status)}">${escapeHtml(STATUS_LABELS[ticket.status] || ticket.status)}</span></td>
+        <td><time datetime="${escapeHtml(ticket.createdAt)}">${escapeHtml(formatDate(ticket.createdAt))}</time></td>
+      </tr>`).join("");
+    return `<div class="support-list-view"><table><thead><tr><th>Mã phiếu</th><th>Yêu cầu</th><th>Phân loại</th><th>Trạng thái</th><th>Tiếp nhận</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+
+  renderGrouped(tickets) {
+    const groups = Object.entries(TYPE_LABELS).map(([type, label]) => {
+      const items = tickets.filter((ticket) => ticket.type === type);
+      if (!items.length) return "";
+      return `<section class="support-grouped-section">
+        <header><h4>${escapeHtml(label)}</h4><span>${items.length}</span></header>
+        <div class="support-grouped-cards">${items.map((ticket) => this.renderTicketCard(ticket)).join("")}</div>
+      </section>`;
+    }).join("");
+    return `<div class="support-grouped-view">${groups}</div>`;
+  }
+
   renderTicketCard(ticket) {
     const selected = ticket.id === this.selectedId;
     return `
-      <button type="button" draggable="true" data-ticket-status="${escapeHtml(ticket.status)}" data-ticket-id="${escapeHtml(ticket.id)}"
+      <button type="button" draggable="${this.filters.archived ? "false" : "true"}" data-ticket-status="${escapeHtml(ticket.status)}" data-ticket-id="${escapeHtml(ticket.id)}"
         class="support-ticket-card ${selected ? "is-selected" : ""}">
         <div class="flex items-start justify-between gap-3">
           <span class="support-ticket-number">${escapeHtml(ticket.ticketNumber)}</span>
@@ -477,6 +563,8 @@ export class AdminSupportController {
         this.isAdmin &&
         ticket.type === "ACCOUNT_RECOVERY" &&
         ticket.status === "APPROVED";
+      const isArchived = Boolean(ticket.archivedAt);
+      const canArchive = !isArchived && ["RESOLVED", "CLOSED", "REJECTED"].includes(ticket.status);
 
       root.innerHTML = `
         <div class="support-detail-header">
@@ -486,7 +574,7 @@ export class AdminSupportController {
             <p>Tiếp nhận ${escapeHtml(formatDate(ticket.createdAt))}</p>
           </div>
           <label class="support-status-control">Trạng thái
-            <select id="support-ticket-status">${statusOptions}</select>
+            <select id="support-ticket-status" ${isArchived ? "disabled" : ""}>${statusOptions}</select>
           </label>
         </div>
         <div class="support-detail-body">
@@ -502,23 +590,27 @@ export class AdminSupportController {
             </div>
             <div class="mt-3 space-y-3">${this.renderMessages(ticket.messages)}</div>
           </section>
-          <form id="support-staff-reply" class="support-reply-form">
-            <div>
-              <h3>Phản hồi yêu cầu</h3>
-              <p>Phản hồi công khai sẽ được gửi đến email ${escapeHtml(ticket.requesterEmail)}.</p>
-            </div>
-            <label class="support-reply-mode">Loại nội dung
-              <select name="replyMode">
-                <option value="public">Phản hồi qua email cho khách hàng</option>
-                <option value="internal">Ghi chú nội bộ (không gửi email)</option>
-              </select>
-            </label>
-            <textarea name="body" required minlength="2" maxlength="4000" placeholder="Nhập nội dung phản hồi hoặc ghi chú xử lý..."></textarea>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <span class="text-xs text-slate-400">Tối đa 4.000 ký tự</span>
-              <button type="submit" class="admin-button admin-button-primary"><i class="ph ph-paper-plane-tilt"></i> Gửi phản hồi</button>
-            </div>
-          </form>
+          ${isArchived ? '<div class="support-archive-notice">Phiếu đang được lưu trữ. Hãy khôi phục để tiếp tục thao tác.</div>' : ""}
+          ${canArchive ? '<div class="support-archive-actions"><button type="button" data-archive-ticket class="admin-button admin-button-secondary"><i class="ph ph-archive-box"></i> Lưu trữ phiếu</button></div>' : ""}
+          ${isArchived ? '<div class="support-archive-actions"><button type="button" data-restore-archive class="admin-button admin-button-primary"><i class="ph ph-arrow-counter-clockwise"></i> Khôi phục khỏi kho</button></div>' : ""}
+          ${isArchived ? "" : `
+            <form id="support-staff-reply" class="support-reply-form">
+              <div>
+                <h3>Phản hồi yêu cầu</h3>
+                <p>Phản hồi công khai sẽ được gửi đến email ${escapeHtml(ticket.requesterEmail)}.</p>
+              </div>
+              <label class="support-reply-mode">Loại nội dung
+                <select name="replyMode">
+                  <option value="public">Phản hồi qua email cho khách hàng</option>
+                  <option value="internal">Ghi chú nội bộ (không gửi email)</option>
+                </select>
+              </label>
+              <textarea name="body" required minlength="2" maxlength="4000" placeholder="Nhập nội dung phản hồi hoặc ghi chú xử lý..."></textarea>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <span class="text-xs text-slate-400">Tối đa 4.000 ký tự</span>
+                <button type="submit" class="admin-button admin-button-primary"><i class="ph ph-paper-plane-tilt"></i> Gửi phản hồi</button>
+              </div>
+            </form>`}
           ${
             canRestore
               ? `
@@ -580,6 +672,7 @@ export class AdminSupportController {
   }
 
   async changeStatus(status, ticketId = this.selectedId) {
+    if (this.filters.archived) return;
     try {
       await this.service.updateStatus(ticketId, status);
       await Promise.all([
@@ -619,6 +712,30 @@ export class AdminSupportController {
         "Không thể cập nhật quyền",
         error.message || "Vui lòng kiểm tra tài khoản.",
       );
+    }
+  }
+
+  async archiveTicket() {
+    if (!this.selectedId || !window.confirm("Lưu trữ phiếu đã hoàn tất? Bạn vẫn có thể khôi phục phiếu sau này.")) return;
+    try {
+      await this.service.archive(this.selectedId);
+      this.clearSelection();
+      await this.refresh();
+      window.toast?.success("Đã lưu trữ", "Phiếu đã được chuyển vào kho lưu trữ.");
+    } catch (error) {
+      window.toast?.error("Không thể lưu trữ phiếu", error.message || "Vui lòng thử lại.");
+    }
+  }
+
+  async restoreArchived() {
+    if (!this.selectedId) return;
+    try {
+      await this.service.restoreArchived(this.selectedId);
+      this.clearSelection();
+      await this.refresh();
+      window.toast?.success("Đã khôi phục", "Phiếu đã trở lại hàng đợi đang hoạt động.");
+    } catch (error) {
+      window.toast?.error("Không thể khôi phục phiếu", error.message || "Vui lòng thử lại.");
     }
   }
 

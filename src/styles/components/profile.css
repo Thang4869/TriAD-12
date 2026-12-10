@@ -209,3 +209,104 @@
   .profile-security-enabled { align-items: flex-start; }
   .profile-security-disable { width: 100%; }
 }
+
+
+/* Profile navigation and granular motion preferences. */
+.profile-section-nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .25rem;
+}
+.profile-section-tabs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: .35rem;
+}
+.profile-section-link {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-height: 2.65rem;
+  border-radius: .75rem;
+  padding: .65rem .75rem;
+  color: #53627a;
+  font-size: .82rem;
+  font-weight: 600;
+  transition: background .18s ease, color .18s ease, transform .18s ease;
+}
+.profile-section-link:hover {
+  background: #f2f5fc;
+  color: #4268c9;
+  transform: translateX(2px);
+}
+.profile-section-link:focus-visible {
+  outline: 3px solid rgb(82 120 223 / 28%);
+  outline-offset: 2px;
+}
+.profile-motion-options { display: grid; gap: .65rem; }
+.profile-motion-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid #e9edf5;
+  border-radius: .9rem;
+  background: #fff;
+  padding: .85rem 1rem;
+  cursor: pointer;
+}
+.profile-motion-option:hover { border-color: #cbd8f7; background: #fbfcff; }
+.profile-motion-toggle {
+  appearance: none;
+  width: 2.75rem;
+  height: 1.55rem;
+  flex: none;
+  border: 1px solid #cbd3e0;
+  border-radius: 999px;
+  background: #e5eaf2;
+  position: relative;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease;
+}
+.profile-motion-toggle::after {
+  content: "";
+  position: absolute;
+  top: .16rem;
+  left: .16rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 20%);
+  transition: transform .2s cubic-bezier(.2,.8,.2,1);
+}
+.profile-motion-toggle:checked { border-color: #4268c9; background: #4268c9; }
+.profile-motion-toggle:checked::after { transform: translateX(1.15rem); }
+.profile-motion-toggle:focus-visible { outline: 3px solid rgb(82 120 223 / 28%); outline-offset: 3px; }
+@media (max-width: 480px) {
+  .profile-motion-option { align-items: flex-start; }
+}
+
+.profile-section-link[aria-selected="true"] {
+  border: 1px solid #dce5ff;
+  background: #edf2ff;
+  color: #3158b5;
+}
+
+.profile-section-content {
+  min-width: 0;
+}
+
+.profile-section-content > [role="tabpanel"][hidden] {
+  display: none !important;
+}
+
+.profile-section-content > [role="tabpanel"] {
+  min-width: 0;
+  scroll-margin-top: 6rem;
+}
+
+.profile-section-content > [role="tabpanel"]:focus {
+  outline: none;
+}

@@ -117,3 +117,230 @@ html.is-navigating::before {
     animation-duration: 1ms !important;
   }
 }
+
+
+/* Motion controls are applied centrally by MotionPreferencesService. */
+html[data-motion-page-transitions="false"] {
+  view-transition-name: none;
+}
+html[data-motion-page-transitions="false"]::view-transition-old(root),
+html[data-motion-page-transitions="false"]::view-transition-new(root) {
+  animation: none !important;
+}
+html[data-motion-navigation-progress="false"].is-navigating::before {
+  content: none;
+  animation: none !important;
+}
+html[data-motion-micro-interactions="false"] *,
+html[data-motion-micro-interactions="false"] *::before,
+html[data-motion-micro-interactions="false"] *::after {
+  scroll-behavior: auto !important;
+  transition-duration: 0ms !important;
+}
+html[data-motion-loading-effects="false"] .is-loading::before,
+html[data-motion-loading-effects="false"] .is-loading::after {
+  animation: none !important;
+  display: none !important;
+}
+@keyframes triad-content-reveal {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+html[data-motion-reveal-animations="true"] .admin-kpi-card,
+html[data-motion-reveal-animations="true"] .support-kanban-lane,
+html[data-motion-reveal-animations="true"] .profile-motion-option {
+  animation: triad-content-reveal 360ms cubic-bezier(.2,.75,.25,1) both;
+}
+html[data-motion-reveal-animations="true"] .admin-kpi-card:nth-child(2),
+html[data-motion-reveal-animations="true"] .support-kanban-lane:nth-child(2) { animation-delay: 45ms; }
+html[data-motion-reveal-animations="true"] .admin-kpi-card:nth-child(3),
+html[data-motion-reveal-animations="true"] .support-kanban-lane:nth-child(3) { animation-delay: 90ms; }
+html[data-motion-reveal-animations="true"] .admin-kpi-card:nth-child(4),
+html[data-motion-reveal-animations="true"] .support-kanban-lane:nth-child(4) { animation-delay: 135ms; }
+html[data-motion-reveal-animations="false"] .admin-kpi-card,
+html[data-motion-reveal-animations="false"] .support-kanban-lane,
+html[data-motion-reveal-animations="false"] .profile-motion-option {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html::view-transition-old(root),
+  html::view-transition-new(root),
+  html.is-navigating::before,
+  .is-loading::after,
+  .is-loading::before,
+  .admin-kpi-card,
+  .support-kanban-lane,
+  .profile-motion-option {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+
+@keyframes triad-skeleton-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+html[data-motion-loading-effects="true"] .admin-loading {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+html[data-motion-loading-effects="true"] .admin-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 55%) 48%, transparent 66%);
+  background-size: 220% 100%;
+  animation: triad-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+html[data-motion-loading-effects="false"] .admin-loading::after {
+  animation: none !important;
+  content: none !important;
+}
+html[data-motion-reveal-animations="true"] .support-grouped-section,
+html[data-motion-reveal-animations="true"] .support-list-view tbody tr {
+  animation: triad-content-reveal 300ms cubic-bezier(.2,.75,.25,1) both;
+}
+html[data-motion-reveal-animations="false"] .support-grouped-section,
+html[data-motion-reveal-animations="false"] .support-list-view tbody tr {
+  animation: none !important;
+}
+
+
+html[data-motion-reveal-animations="true"] .profile-section-content > [role="tabpanel"] {
+  animation: triad-content-reveal 300ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+html[data-motion-reveal-animations="false"] .profile-section-content > [role="tabpanel"] {
+  animation: none !important;
+}
+
+@keyframes triad-overlay-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+html[data-motion-overlay-transitions="true"] dialog[open],
+html[data-motion-overlay-transitions="true"] [role="dialog"]:not([hidden]):not(.hidden),
+html[data-motion-overlay-transitions="true"] .admin-modal:not(.hidden),
+html[data-motion-overlay-transitions="true"] [data-dialog-panel]:not([hidden]) {
+  animation: triad-overlay-enter 260ms cubic-bezier(.2,.8,.2,1) both;
+}
+
+html[data-motion-overlay-transitions="false"] dialog[open],
+html[data-motion-overlay-transitions="false"] [role="dialog"]:not([hidden]):not(.hidden),
+html[data-motion-overlay-transitions="false"] .admin-modal:not(.hidden),
+html[data-motion-overlay-transitions="false"] [data-dialog-panel]:not([hidden]) {
+  animation: none !important;
+}
+
+@keyframes triad-chart-rise {
+  from {
+    opacity: .35;
+    transform: scaleY(.12);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+html[data-motion-chart-animations="true"] .admin-chart > div {
+  transform-origin: bottom;
+  animation: triad-chart-rise 520ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+html[data-motion-chart-animations="true"] .admin-chart > div:nth-child(2) { animation-delay: 45ms; }
+html[data-motion-chart-animations="true"] .admin-chart > div:nth-child(3) { animation-delay: 90ms; }
+html[data-motion-chart-animations="true"] .admin-chart > div:nth-child(4) { animation-delay: 135ms; }
+html[data-motion-chart-animations="true"] .admin-chart > div:nth-child(5) { animation-delay: 180ms; }
+
+html[data-motion-chart-animations="false"] .admin-chart > div {
+  animation: none !important;
+  transform: none !important;
+}
+
+html[data-motion-drag-drop-animations="true"] .support-ticket-card,
+html[data-motion-drag-drop-animations="true"] .support-kanban-lane,
+html[data-motion-drag-drop-animations="true"] .admin-worktree details > summary {
+  transition:
+    transform 220ms cubic-bezier(.2,.8,.2,1),
+    box-shadow 220ms ease,
+    border-color 220ms ease,
+    background-color 220ms ease;
+}
+
+html[data-motion-drag-drop-animations="true"] .support-ticket-card.is-dragging {
+  opacity: .78;
+  transform: rotate(1deg) scale(1.02);
+  box-shadow: 0 12px 28px rgb(27 45 82 / 14%);
+}
+
+html[data-motion-drag-drop-animations="true"] .support-kanban-lane.is-drop-target {
+  transform: translateY(-2px);
+}
+
+html[data-motion-drag-drop-animations="false"] .support-ticket-card,
+html[data-motion-drag-drop-animations="false"] .support-kanban-lane,
+html[data-motion-drag-drop-animations="false"] .admin-worktree details > summary,
+html[data-motion-drag-drop-animations="false"] .admin-worktree details > summary::after {
+  transition: none !important;
+}
+
+html[data-motion-drag-drop-animations="false"] .support-ticket-card.is-dragging,
+html[data-motion-drag-drop-animations="false"] .support-kanban-lane.is-drop-target,
+html[data-motion-drag-drop-animations="false"] .admin-worktree details[open] > summary::after {
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-motion-overlay-transitions="true"] dialog[open],
+  html[data-motion-overlay-transitions="true"] [role="dialog"]:not([hidden]):not(.hidden),
+  html[data-motion-overlay-transitions="true"] .admin-modal:not(.hidden),
+  html[data-motion-overlay-transitions="true"] [data-dialog-panel]:not([hidden]),
+  html[data-motion-chart-animations="true"] .admin-chart > div,
+  html[data-motion-drag-drop-animations="true"] .support-ticket-card,
+  html[data-motion-drag-drop-animations="true"] .support-kanban-lane {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+
+/* Animate chart bars rather than their labels or layout wrappers. */
+html[data-motion-chart-animations="true"] .admin-chart > div {
+  animation: none !important;
+  transform: none !important;
+}
+
+html[data-motion-chart-animations="true"] .admin-chart > div > div:last-child {
+  transform-origin: bottom;
+  animation: triad-chart-rise 520ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+html[data-motion-chart-animations="true"] .admin-chart > div:nth-child(2) > div:last-child { animation-delay: 45ms; }
+html[data-motion-chart-animations="true"] .admin-chart > div:nth-child(3) > div:last-child { animation-delay: 90ms; }
+html[data-motion-chart-animations="true"] .admin-chart > div:nth-child(4) > div:last-child { animation-delay: 135ms; }
+html[data-motion-chart-animations="true"] .admin-chart > div:nth-child(5) > div:last-child { animation-delay: 180ms; }
+
+html[data-motion-chart-animations="false"] .admin-chart > div > div:last-child {
+  animation: none !important;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-motion-chart-animations="true"] .admin-chart > div > div:last-child {
+    animation: none !important;
+    transform: none !important;
+  }
+}

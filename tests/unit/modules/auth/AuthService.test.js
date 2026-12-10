@@ -111,19 +111,21 @@ describe("AuthService", () => {
     expect(getCsrfToken()).toBe("totp-csrf-token");
   });
 
-  it("verifies OAuth TOTP without sending a challenge token in the request body", async () => {
+  it("verifies OAuth TOTP with a short-lived one-time challenge code", async () => {
     const user = { id: "oauth-totp-user", email: "oauth@example.com" };
+    const challengeCode = "c".repeat(43);
     api.post.mockResolvedValue({
       user,
       csrfToken: "oauth-totp-csrf-token",
     });
 
-    await expect(service.verifyOAuthTOTP("123456")).resolves.toEqual({
+    await expect(service.verifyOAuthTOTP("123456", challengeCode)).resolves.toEqual({
       user,
     });
 
     expect(api.post).toHaveBeenCalledExactlyOnceWith("/auth/verify-totp", {
       token: "123456",
+      oauthChallengeCode: challengeCode,
     });
     expect(service.getCurrentUser()).toEqual(user);
     expect(getCsrfToken()).toBe("oauth-totp-csrf-token");

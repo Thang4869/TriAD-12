@@ -36,6 +36,8 @@ const createService = () => ({
   reply: vi.fn().mockResolvedValue({ emailSent: true }),
   updateStatus: vi.fn().mockResolvedValue({ status: "IN_PROGRESS" }),
   restoreAccount: vi.fn().mockResolvedValue({}),
+  archive: vi.fn().mockResolvedValue({}),
+  restoreArchived: vi.fn().mockResolvedValue({}),
   setAgentAccess: vi.fn().mockResolvedValue({}),
 });
 
@@ -44,6 +46,7 @@ describe("AdminSupportController production ticket workspace", () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    window.localStorage.clear();
     vi.spyOn(authService, "getCurrentUser").mockReturnValue({
       role: "ADMIN",
     });
@@ -58,6 +61,16 @@ describe("AdminSupportController production ticket workspace", () => {
       <nav id="support-status-filters"><button data-support-status="" aria-pressed="true"></button><button data-support-status="OPEN" aria-pressed="false"></button></nav>
       <input id="support-search">
       <button id="support-refresh"></button>
+      <nav id="support-view-modes">
+        <button data-support-view="kanban" aria-pressed="true"></button>
+        <button data-support-view="list" aria-pressed="false"></button>
+        <button data-support-view="grouped" aria-pressed="false"></button>
+      </nav>
+      <nav id="support-archive-views">
+        <button data-support-archive-view="active" aria-pressed="true"></button>
+        <button data-support-archive-view="archived" aria-pressed="false"></button>
+      </nav>
+      <span id="support-kpi-archived"></span>
       <button id="support-prev-page"></button>
       <button id="support-next-page"></button>
       <span id="support-result-count"></span>
@@ -83,6 +96,7 @@ describe("AdminSupportController production ticket workspace", () => {
       type: "",
       status: "",
       search: "",
+      archived: false,
     });
     expect(document.getElementById("support-kpi-total").textContent).toBe("8");
     expect(document.getElementById("support-kpi-open").textContent).toBe("3");
@@ -110,6 +124,7 @@ describe("AdminSupportController production ticket workspace", () => {
         type: "ACCOUNT_RECOVERY",
         status: "",
         search: "",
+        archived: false,
       }),
     );
     expect(categoryButton.getAttribute("aria-pressed")).toBe("true");
@@ -124,6 +139,7 @@ describe("AdminSupportController production ticket workspace", () => {
         type: "",
         status: "OPEN",
         search: "",
+        archived: false,
       }),
     );
     expect(
@@ -131,6 +147,78 @@ describe("AdminSupportController production ticket workspace", () => {
         .querySelector('[data-support-status="OPEN"]')
         .getAttribute("aria-pressed"),
     ).toBe("true");
+  });
+
+  it("switches between kanban, list and grouped views and persists the choice", async () => {
+    const controller = new AdminSupportController(service);
+    await controller.init();
+
+    document.querySelector('[data-support-view="list"]').click();
+    await vi.waitFor(() => {
+      expect(document.getElementById("support-desk-list").querySelector(".support-list-view")).not.toBeNull();
+    });
+    expect(window.localStorage.getItem("triad_support_view")).toBe("list");
+    expect(document.querySelector('[data-support-view="list"]').getAttribute("aria-pressed")).toBe("true");
+
+    document.querySelector('[data-support-view="grouped"]').click();
+    await vi.waitFor(() => {
+      expect(document.getElementById("support-desk-list").querySelector(".support-grouped-view")).not.toBeNull();
+    });
+  });
+
+  it("switches to the archive without losing the selected queue filters", async () => {
+    const controller = new AdminSupportController(service);
+    await controller.init();
+
+    document.querySelector('[data-support-archive-view="archived"]').click();
+
+    await vi.waitFor(() => {
+      expect(service.list).toHaveBeenLastCalledWith(1, 80, {
+        type: "",
+        status: "",
+        search: "",
+        archived: true,
+      });
+    });
+    expect(
+      document.querySelector('[data-support-archive-view="archived"]').getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("archives a completed ticket only after explicit confirmation", async () => {
+    service.get.mockResolvedValue({ ...ticket, status: "RESOLVED" });
+    window.confirm = vi.fn().mockReturnValue(true);
+    const controller = new AdminSupportController(service);
+    await controller.open(ticket.id);
+
+    expect(document.querySelector("[data-archive-ticket]")).not.toBeNull();
+    await controller.archiveTicket();
+
+    expect(service.archive).toHaveBeenCalledWith(ticket.id);
+    expect(window.toast.success).toHaveBeenCalledWith(
+      "Đã lưu trữ",
+      expect.any(String),
+    );
+  });
+
+  it("restores archived tickets to the active queue", async () => {
+    service.get.mockResolvedValue({
+      ...ticket,
+      status: "RESOLVED",
+      archivedAt: "2026-12-01T00:00:00.000Z",
+    });
+    const controller = new AdminSupportController(service);
+    await controller.open(ticket.id);
+
+    expect(document.querySelector("[data-restore-archive]")).not.toBeNull();
+    expect(document.getElementById("support-staff-reply")).toBeNull();
+    await controller.restoreArchived();
+
+    expect(service.restoreArchived).toHaveBeenCalledWith(ticket.id);
+    expect(window.toast.success).toHaveBeenCalledWith(
+      "Đã khôi phục",
+      expect.any(String),
+    );
   });
 
   it("updates a ticket when its card is dragged to another Kanban lane", async () => {
