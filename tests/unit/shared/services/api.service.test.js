@@ -242,6 +242,69 @@ describe("ApiService", () => {
     });
   });
 
+  it("retries GET requests at most twice after HTTP 503", async () => {
+    vi.useFakeTimers();
+    fetch
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+        headers: new Headers(),
+        json: vi.fn(),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+        headers: new Headers(),
+        json: vi.fn(),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: vi.fn().mockResolvedValue({ data: [{ id: "product-1" }] }),
+      });
+
+    const request = service.get("/products");
+    await vi.runAllTimersAsync();
+
+    await expect(request).resolves.toEqual([{ id: "product-1" }]);
+    expect(fetch).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
+  });
+
+  it("does not retry a write request after HTTP 503", async () => {
+    fetch.mockResolvedValue({
+      ok: false,
+      status: 503,
+      headers: new Headers({ "content-type": "application/json" }),
+      json: vi.fn().mockResolvedValue({ message: "Service unavailable" }),
+    });
+
+    await expect(service.post("/auth/login", {
+      email: "test@example.com",
+      password: "password",
+    })).rejects.toMatchObject({ status: 503 });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves Retry-After on rate-limit errors", async () => {
+    fetch.mockResolvedValue({
+      ok: false,
+      status: 429,
+      headers: new Headers({
+        "content-type": "application/json",
+        "retry-after": "60",
+      }),
+      json: vi.fn().mockResolvedValue({ message: "Too many requests" }),
+    });
+
+    await expect(service.post("/auth/login", {})).rejects.toMatchObject({
+      status: 429,
+      retryAfter: "60",
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("should send JSON body for write requests", async () => {
     fetch.mockResolvedValue({
       ok: true,
