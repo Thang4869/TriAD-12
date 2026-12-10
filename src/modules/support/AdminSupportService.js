@@ -10,6 +10,7 @@ export class AdminSupportService {
     if (filters.status) params.status = filters.status;
     if (filters.type) params.type = filters.type;
     if (filters.search) params.search = filters.search;
+    if (filters.archived) params.archived = "true";
     return this.api.get("/admin/support", params);
   }
 
@@ -33,6 +34,14 @@ export class AdminSupportService {
       status,
       ...(assignedToId ? { assignedToId } : {}),
     });
+  }
+
+  archive(id) {
+    return this.api.patch(`/admin/support/${id}/archive`, {});
+  }
+
+  restoreArchived(id) {
+    return this.api.patch(`/admin/support/${id}/restore-archive`, {});
   }
 
   restoreAccount(id) {
