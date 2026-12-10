@@ -19,6 +19,13 @@ function applyCompactPreference(compact) {
 
 applyCompactPreference(readCompactPreference());
 
+if (globalThis.MutationObserver && globalThis.document?.body) {
+  const observer = new MutationObserver(() => {
+    applyCompactPreference(readCompactPreference());
+  });
+  observer.observe(globalThis.document.body, { childList: true, subtree: true });
+}
+
 globalThis.document?.addEventListener("click", (event) => {
   const button = event.target.closest("[data-admin-sidebar-toggle]");
   if (!button) return;
