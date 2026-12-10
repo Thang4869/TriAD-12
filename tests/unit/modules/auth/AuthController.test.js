@@ -577,6 +577,22 @@ describe("AuthController", () => {
     );
   });
 
+  it("shows a Retry-After wait message after login is rate limited", async () => {
+    authService.login.mockRejectedValueOnce(
+      new ApiError("Too many requests", 429, null, "60"),
+    );
+
+    await controller.handleSubmit({ preventDefault: vi.fn() });
+
+    expect(document.getElementById("auth-error").textContent).toBe(
+      "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau 1 phút.",
+    );
+    expect(document.getElementById("auth-email").value).toBe(
+      "  user@example.com  ",
+    );
+    expect(document.getElementById("auth-submit-btn").disabled).toBe(false);
+  });
+
   it("shows ApiError messages but hides unexpected error details", async () => {
     authService.login.mockRejectedValueOnce(
       new ApiError("Invalid password", 401),

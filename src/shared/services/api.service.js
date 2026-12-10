@@ -4,11 +4,12 @@ import { eventBus } from "../../core/services/EventBus.js";
 import { EVENTS } from "../constants/Events.js";
 
 export class ApiError extends Error {
-  constructor(message, status, payload = null) {
+  constructor(message, status, payload = null, retryAfter = null) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.payload = payload;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -56,20 +57,34 @@ export class ApiService {
     }
 
     let response;
-    try {
-      response = await fetch(url, {
-        method,
-        headers: finalHeaders,
-        credentials: "include",
-        body: body !== undefined ? JSON.stringify(body) : undefined,
-        cache: "no-store",
-      });
-    } catch (networkError) {
-      throw new ApiError(
-        "Không thể kết nối tới máy chủ. Vui lòng kiểm tra kết nối mạng.",
-        0,
-        null,
-      );
+    let retryAttempt = 0;
+    while (true) {
+      try {
+        response = await fetch(url, {
+          method,
+          headers: finalHeaders,
+          credentials: "include",
+          body: body !== undefined ? JSON.stringify(body) : undefined,
+          cache: "no-store",
+        });
+      } catch (networkError) {
+        throw new ApiError(
+          "Không thể kết nối tới máy chủ. Vui lòng kiểm tra kết nối mạng.",
+          0,
+          null,
+        );
+      }
+
+      // Only replay idempotent reads after a transient service-unavailable response.
+      // Never retry writes or authentication requests: they may have side effects
+      // and repeated login attempts can consume the account's rate-limit budget.
+      if (method !== "GET" || response.status !== 503 || retryAttempt >= 2) {
+        break;
+      }
+
+      const delayMs = 300 * 2 ** retryAttempt;
+      retryAttempt += 1;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
 
     const contentType = response.headers.get("content-type") || "";
@@ -110,7 +125,12 @@ export class ApiService {
         message =
           "Phiên bảo mật không còn hợp lệ. Vui lòng tải lại trang rồi thử lại.";
       }
-      throw new ApiError(message, response.status, payload);
+      throw new ApiError(
+        message,
+        response.status,
+        payload,
+        response.headers.get("retry-after"),
+      );
     }
 
     if (payload && Object.prototype.hasOwnProperty.call(payload, "data")) {
