@@ -1,0 +1,203 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AdminSupportController } from "../../../../src/modules/support/AdminSupportController.js";
+import { authService } from "../../../../src/modules/auth/AuthService.js";
+
+const ticket = {
+  id: "ticket-1",
+  ticketNumber: "SUP-2026-ABCD1234",
+  type: "ACCOUNT_RECOVERY",
+  subject: "Khôi phục tài khoản",
+  requesterName: "Nguyen Van A",
+  requesterEmail: "contact@example.com",
+  requesterPhone: "0900000000",
+  relatedEmail: "account@example.com",
+  orderNumber: null,
+  description: "Tôi không thể truy cập tài khoản đã đăng ký trước đây.",
+  status: "OPEN",
+  createdAt: "2026-12-10T01:00:00.000Z",
+  messages: [],
+};
+
+const createService = () => ({
+  summary: vi.fn().mockResolvedValue({
+    total: 8,
+    byStatus: { OPEN: 3, IN_PROGRESS: 2, WAITING_FOR_USER: 1 },
+    byType: { ACCOUNT_RECOVERY: 4, ORDER_REFUND: 2, RETURN: 1, OTHER: 1 },
+  }),
+  list: vi.fn().mockResolvedValue({
+    tickets: [ticket],
+    total: 1,
+    page: 1,
+    limit: 20,
+    totalPages: 1,
+  }),
+  get: vi.fn().mockResolvedValue(ticket),
+  reply: vi.fn().mockResolvedValue({ emailSent: true }),
+  updateStatus: vi.fn().mockResolvedValue({ status: "IN_PROGRESS" }),
+  restoreAccount: vi.fn().mockResolvedValue({}),
+  setAgentAccess: vi.fn().mockResolvedValue({}),
+});
+
+describe("AdminSupportController production ticket workspace", () => {
+  let service;
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(authService, "getCurrentUser").mockReturnValue({
+      role: "ADMIN",
+    });
+    service = createService();
+    document.body.innerHTML = `
+      <details id="support-agent-management"></details>
+      <form id="support-agent-access-form"></form>
+      <nav id="support-type-filters">
+        <button data-support-type="" aria-pressed="true"></button>
+        <button data-support-type="ACCOUNT_RECOVERY" aria-pressed="false"></button>
+      </nav>
+      <select id="support-status-filter"></select>
+      <input id="support-search">
+      <button id="support-refresh"></button>
+      <button id="support-prev-page"></button>
+      <button id="support-next-page"></button>
+      <span id="support-result-count"></span>
+      <span id="support-page-label"></span>
+      <span id="support-kpi-total"></span>
+      <span id="support-kpi-open"></span>
+      <span id="support-kpi-progress"></span>
+      <span id="support-kpi-waiting"></span>
+      <span data-type-count="ALL"></span>
+      <span data-type-count="ACCOUNT_RECOVERY"></span>
+      <div id="support-desk-list"></div>
+      <section id="support-desk-detail"></section>
+    `;
+    window.toast = { success: vi.fn(), error: vi.fn() };
+  });
+
+  it("loads dashboard KPIs and server-filtered tickets", async () => {
+    const controller = new AdminSupportController(service);
+    await controller.init();
+
+    expect(service.summary).toHaveBeenCalledOnce();
+    expect(service.list).toHaveBeenCalledWith(1, 20, {
+      type: "",
+      status: "",
+      search: "",
+    });
+    expect(document.getElementById("support-kpi-total").textContent).toBe("8");
+    expect(document.getElementById("support-kpi-open").textContent).toBe("3");
+    expect(document.getElementById("support-kpi-progress").textContent).toBe(
+      "2",
+    );
+    expect(document.getElementById("support-kpi-waiting").textContent).toBe(
+      "1",
+    );
+    expect(document.getElementById("support-desk-list").textContent).toContain(
+      "SUP-2026-ABCD1234",
+    );
+  });
+
+  it("filters the queue by request category without mixing other ticket types", async () => {
+    const controller = new AdminSupportController(service);
+    await controller.init();
+    const categoryButton = document.querySelector(
+      '[data-support-type="ACCOUNT_RECOVERY"]',
+    );
+
+    categoryButton.click();
+    await vi.waitFor(() =>
+      expect(service.list).toHaveBeenLastCalledWith(1, 20, {
+        type: "ACCOUNT_RECOVERY",
+        status: "",
+        search: "",
+      }),
+    );
+    expect(categoryButton.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("shows account-recovery identity fields and warns staff not to collect passwords", async () => {
+    const controller = new AdminSupportController(service);
+    await controller.open(ticket.id);
+
+    const detail = document.getElementById("support-desk-detail");
+    expect(detail.textContent).toContain("account@example.com");
+    expect(detail.textContent).toContain("0900000000");
+    expect(detail.textContent).toContain("Không yêu cầu hoặc lưu mật khẩu");
+    expect(detail.textContent).toContain("Phản hồi qua email cho khách hàng");
+    expect(detail.textContent).toContain("Ghi chú nội bộ");
+  });
+
+  it("sends a public response through the email-backed staff reply endpoint", async () => {
+    const controller = new AdminSupportController(service);
+    await controller.init();
+    await controller.open(ticket.id);
+
+    const form = document.getElementById("support-staff-reply");
+    form.elements.namedItem("body").value = "Chúng tôi đã tiếp nhận yêu cầu.";
+    form.elements.namedItem("replyMode").value = "public";
+    form.dispatchEvent(
+      new Event("submit", { bubbles: true, cancelable: true }),
+    );
+
+    await vi.waitFor(() =>
+      expect(service.reply).toHaveBeenCalledWith(
+        ticket.id,
+        "Chúng tôi đã tiếp nhận yêu cầu.",
+        false,
+      ),
+    );
+    await vi.waitFor(() =>
+      expect(window.toast.success).toHaveBeenCalledWith(
+        "Đã gửi phản hồi",
+        expect.stringContaining("được đưa vào hàng đợi"),
+      ),
+    );
+  });
+
+  it("stores an internal note without sending a customer email", async () => {
+    const controller = new AdminSupportController(service);
+    await controller.init();
+    await controller.open(ticket.id);
+
+    const form = document.getElementById("support-staff-reply");
+    form.elements.namedItem("body").value = "Chờ kiểm tra dữ liệu tài khoản.";
+    form.elements.namedItem("replyMode").value = "internal";
+    form.dispatchEvent(
+      new Event("submit", { bubbles: true, cancelable: true }),
+    );
+
+    await vi.waitFor(() =>
+      expect(service.reply).toHaveBeenCalledWith(
+        ticket.id,
+        "Chờ kiểm tra dữ liệu tài khoản.",
+        true,
+      ),
+    );
+    await vi.waitFor(() =>
+      expect(window.toast.success).toHaveBeenCalledWith(
+        "Đã lưu ghi chú",
+        expect.stringContaining("chỉ hiển thị trong Support Desk"),
+      ),
+    );
+  });
+
+  it("reports when a public reply is saved but the email queue is unavailable", async () => {
+    service.reply.mockResolvedValue({ emailSent: false });
+    const controller = new AdminSupportController(service);
+    await controller.init();
+    await controller.open(ticket.id);
+
+    const form = document.getElementById("support-staff-reply");
+    form.elements.namedItem("body").value = "Chúng tôi đã tiếp nhận yêu cầu.";
+    form.dispatchEvent(
+      new Event("submit", { bubbles: true, cancelable: true }),
+    );
+
+    await vi.waitFor(() =>
+      expect(window.toast.error).toHaveBeenCalledWith(
+        "Đã lưu nhưng chưa gửi email",
+        expect.any(String),
+      ),
+    );
+  });
+});
