@@ -1,3 +1,5 @@
+import "../../styles/components/admin-dashboard.css";
+import "../../styles/components/admin-operations.css";
 import { AdminService } from "./AdminService.js";
 import { AdminRenderer } from "./AdminRenderer.js";
 import { authService } from "../auth/AuthService.js";

@@ -12,18 +12,31 @@
         <h1 class="mt-1 text-xl font-bold">Quản trị hệ thống</h1>
       </div>
       <nav class="admin-sidebar-nav" aria-label="Điều hướng quản trị">
-  <p class="admin-sidebar-group">WORKSPACE</p>
-  <a href="./admin-dashboard.html"><i class="ph ph-squares-four"></i><span>Tổng quan</span></a>
-  <p class="admin-sidebar-group">STORE</p>
-  <a href="./admin-products.html"><i class="ph ph-package"></i><span>Sản phẩm</span></a>
-  <p class="admin-sidebar-group">OPERATIONS</p>
-  <a href="#users"><i class="ph ph-users"></i><span>Người dùng</span></a>
-  <a href="#orders" aria-current="page"><i class="ph ph-receipt"></i><span>Đơn hàng</span></a>
-  <a href="#reviews"><i class="ph ph-star"></i><span>Đánh giá</span></a>
-  <a href="#audit-logs"><i class="ph ph-shield-check"></i><span>Nhật ký hoạt động</span></a>
-  <p class="admin-sidebar-group">CUSTOMER CARE</p>
-  <a href="./admin-support.html"><i class="ph ph-headset"></i><span>Support Desk</span></a>
-</nav>
+        <p class="admin-sidebar-group">WORKSPACE</p>
+        <a href="./admin-dashboard.html"
+          ><i class="ph ph-squares-four"></i><span>Tổng quan</span></a
+        >
+        <p class="admin-sidebar-group">STORE</p>
+        <a href="./admin-products.html"
+          ><i class="ph ph-package"></i><span>Sản phẩm</span></a
+        >
+        <p class="admin-sidebar-group">IDENTITY</p>
+        <a href="#users"><i class="ph ph-users"></i><span>Người dùng</span></a>
+        <p class="admin-sidebar-group">COMMERCE</p>
+        <a href="#orders" aria-current="page"
+          ><i class="ph ph-receipt"></i><span>Đơn hàng</span></a
+        >
+        <p class="admin-sidebar-group">FEEDBACK</p>
+        <a href="#reviews"><i class="ph ph-star"></i><span>Đánh giá</span></a>
+        <p class="admin-sidebar-group">AUDIT</p>
+        <a href="#audit-logs"
+          ><i class="ph ph-shield-check"></i><span>Nhật ký hoạt động</span></a
+        >
+        <p class="admin-sidebar-group">CUSTOMER CARE</p>
+        <a href="./admin-support.html"
+          ><i class="ph ph-headset"></i><span>Support Desk</span></a
+        >
+      </nav>
       <div
         class="mt-5 rounded-2xl bg-slate-50 p-3 text-xs leading-5 text-slate-500"
       >
@@ -67,6 +80,47 @@
       </div>
       <div id="admin-management-gate" class="hidden text-sm text-red-600"></div>
 
+      <section class="admin-workspace-card">
+        <div class="mb-4">
+          <p class="admin-workspace-eyebrow">OPERATIONS HUB</p>
+          <h3 class="mt-1 text-xl font-bold">Trung tâm nghiệp vụ</h3>
+          <p class="mt-1 text-sm text-slate-500">
+            Chọn từng khu vực để mở bảng điều khiển chuyên biệt.
+          </p>
+        </div>
+        <nav class="admin-shortcut-grid" aria-label="Các khu vực vận hành">
+          <a class="admin-shortcut-card" href="#users"
+            ><span class="admin-shortcut-icon"><i class="ph ph-users"></i></span
+            ><span
+              ><strong>Người dùng</strong
+              ><span>Hồ sơ, xác minh, khóa và khôi phục tài khoản.</span></span
+            ></a
+          >
+          <a class="admin-shortcut-card" href="#orders"
+            ><span class="admin-shortcut-icon"
+              ><i class="ph ph-receipt"></i></span
+            ><span
+              ><strong>Đơn hàng</strong
+              ><span>Trạng thái, giao dịch và tiến độ xử lý.</span></span
+            ></a
+          >
+          <a class="admin-shortcut-card" href="#reviews"
+            ><span class="admin-shortcut-icon"><i class="ph ph-star"></i></span
+            ><span
+              ><strong>Đánh giá</strong
+              ><span>Phản hồi và kiểm duyệt nội dung.</span></span
+            ></a
+          >
+          <a class="admin-shortcut-card" href="#audit-logs"
+            ><span class="admin-shortcut-icon"
+              ><i class="ph ph-shield-check"></i></span
+            ><span
+              ><strong>Nhật ký hoạt động</strong
+              ><span>Kiểm tra lịch sử thao tác và truy vết.</span></span
+            ></a
+          >
+        </nav>
+      </section>
       <section id="users" class="admin-workspace-card scroll-mt-28">
         <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div>

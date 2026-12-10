@@ -58,6 +58,9 @@ jobs:
           path: playwright-report/
 
   hosted-staging-auth:
+    # Pull-request validation must not depend on external free-tier staging availability.
+    # Keep hosted acceptance enabled for trusted main-branch pushes.
+    if: github.event_name != 'pull_request'
     name: Deployed HTTPS origin / cookie acceptance
     runs-on: ubuntu-latest
     timeout-minutes: 15

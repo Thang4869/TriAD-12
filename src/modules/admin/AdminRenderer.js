@@ -133,18 +133,35 @@ export class AdminRenderer {
         '<p class="text-sm text-gray-400">Chưa có đơn hàng</p>';
       return;
     }
+    const total =
+      rows.reduce((sum, row) => sum + Number(row.count || 0), 0) || 1;
     container.innerHTML = rows
-      .map(
-        (r) => `
-        <div class="flex justify-between items-center">
-          <span class="px-3 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[r.status] || "bg-gray-100 text-gray-700"}">${escapeHtml(r.status)}</span>
-          <span class="font-semibold">${escapeHtml(r.count)}</span>
-        </div>
-      `,
-      )
+      .map((row) => {
+        const percentage = Math.round((Number(row.count || 0) / total) * 100);
+        return (
+          '<div class="admin-status-item">' +
+          '<div class="flex items-center justify-between gap-3">' +
+          '<span class="px-3 py-1 rounded-full text-xs font-medium ' +
+          (STATUS_COLORS[row.status] || "bg-gray-100 text-gray-700") +
+          '">' +
+          escapeHtml(row.status) +
+          "</span>" +
+          '<span class="font-semibold tabular-nums">' +
+          escapeHtml(row.count) +
+          ' <small class="font-normal text-gray-400">' +
+          percentage +
+          "%</small></span></div>" +
+          '<div class="admin-status-meter" role="img" aria-label="' +
+          escapeHtml(row.status) +
+          " " +
+          percentage +
+          '%"><span style="width:' +
+          percentage +
+          '%"></span></div></div>'
+        );
+      })
       .join("");
   }
-
   _renderLowStock(products) {
     const container = this._el("admin-low-stock");
     if (!container) return;
@@ -185,7 +202,8 @@ export class AdminRenderer {
     const container = this._el("admin-top-selling");
     if (!container) return;
     if (!products.length) {
-      container.innerHTML = '<p class="text-sm text-gray-400">Chưa có dữ liệu bán hàng</p>';
+      container.innerHTML =
+        '<p class="text-sm text-gray-400">Chưa có dữ liệu bán hàng</p>';
       return;
     }
     container.innerHTML = `

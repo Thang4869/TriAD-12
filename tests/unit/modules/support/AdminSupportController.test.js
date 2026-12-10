@@ -55,7 +55,7 @@ describe("AdminSupportController production ticket workspace", () => {
         <button data-support-type="" aria-pressed="true"></button>
         <button data-support-type="ACCOUNT_RECOVERY" aria-pressed="false"></button>
       </nav>
-      <select id="support-status-filter"></select>
+      <nav id="support-status-filters"><button data-support-status="" aria-pressed="true"></button><button data-support-status="OPEN" aria-pressed="false"></button></nav>
       <input id="support-search">
       <button id="support-refresh"></button>
       <button id="support-prev-page"></button>
@@ -79,7 +79,7 @@ describe("AdminSupportController production ticket workspace", () => {
     await controller.init();
 
     expect(service.summary).toHaveBeenCalledOnce();
-    expect(service.list).toHaveBeenCalledWith(1, 20, {
+    expect(service.list).toHaveBeenCalledWith(1, 80, {
       type: "",
       status: "",
       search: "",
@@ -106,7 +106,7 @@ describe("AdminSupportController production ticket workspace", () => {
 
     categoryButton.click();
     await vi.waitFor(() =>
-      expect(service.list).toHaveBeenLastCalledWith(1, 20, {
+      expect(service.list).toHaveBeenLastCalledWith(1, 80, {
         type: "ACCOUNT_RECOVERY",
         status: "",
         search: "",
@@ -115,6 +115,53 @@ describe("AdminSupportController production ticket workspace", () => {
     expect(categoryButton.getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("filters tickets with compact status chips", async () => {
+    const controller = new AdminSupportController(service);
+    await controller.init();
+    document.querySelector('[data-support-status="OPEN"]').click();
+    await vi.waitFor(() =>
+      expect(service.list).toHaveBeenLastCalledWith(1, 80, {
+        type: "",
+        status: "OPEN",
+        search: "",
+      }),
+    );
+    expect(
+      document
+        .querySelector('[data-support-status="OPEN"]')
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("updates a ticket when its card is dragged to another Kanban lane", async () => {
+    const controller = new AdminSupportController(service);
+    await controller.init();
+    const board = document.getElementById("support-desk-list");
+    const card = board.querySelector('[data-ticket-id="ticket-1"]');
+    const lane = board.querySelector('[data-status-lane="IN_PROGRESS"]');
+    const transfer = {
+      value: "",
+      setData(_type, value) {
+        this.value = value;
+      },
+      getData() {
+        return this.value;
+      },
+    };
+    const start = new Event("dragstart", { bubbles: true, cancelable: true });
+    Object.defineProperty(start, "dataTransfer", { value: transfer });
+    card.dispatchEvent(start);
+    const drop = new Event("drop", { bubbles: true, cancelable: true });
+    Object.defineProperty(drop, "dataTransfer", { value: transfer });
+    lane.dispatchEvent(drop);
+
+    await vi.waitFor(() =>
+      expect(service.updateStatus).toHaveBeenCalledWith(
+        "ticket-1",
+        "IN_PROGRESS",
+      ),
+    );
+  });
   it("shows account-recovery identity fields and warns staff not to collect passwords", async () => {
     const controller = new AdminSupportController(service);
     await controller.open(ticket.id);

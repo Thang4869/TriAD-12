@@ -1,37 +1,75 @@
 <section class="admin-dashboard-page min-h-screen py-10">
   <div class="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
-    <div class="admin-dashboard-layout grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
+    <div
+      class="admin-dashboard-layout grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)]"
+    >
       <aside class="admin-sidebar h-fit lg:sticky lg:top-28">
         <div class="admin-sidebar-brand">
-          <p class="text-xs font-semibold uppercase tracking-[0.18em]">TriAD Workspace</p>
+          <p class="text-xs font-semibold uppercase tracking-[0.18em]">
+            TriAD Workspace
+          </p>
           <h2 class="mt-1 text-xl font-bold">Quản trị hệ thống</h2>
         </div>
         <nav class="admin-sidebar-nav" aria-label="Điều hướng quản trị">
-  <p class="admin-sidebar-group">WORKSPACE</p>
-  <a href="./admin-dashboard.html" aria-current="page"><i class="ph ph-squares-four"></i><span>Tổng quan</span></a>
-  <p class="admin-sidebar-group">STORE</p>
-  <a href="./admin-products.html"><i class="ph ph-package"></i><span>Sản phẩm</span></a>
-  <p class="admin-sidebar-group">OPERATIONS</p>
-  <a href="./admin-management.html#users"><i class="ph ph-users"></i><span>Người dùng</span></a>
-  <a href="./admin-management.html#orders"><i class="ph ph-receipt"></i><span>Đơn hàng</span></a>
-  <a href="./admin-management.html#reviews"><i class="ph ph-star"></i><span>Đánh giá</span></a>
-  <a href="./admin-management.html#audit-logs"><i class="ph ph-shield-check"></i><span>Nhật ký hoạt động</span></a>
-  <p class="admin-sidebar-group">CUSTOMER CARE</p>
-  <a href="./admin-support.html"><i class="ph ph-headset"></i><span>Support Desk</span></a>
-</nav>
-        <div class="admin-sidebar-note">Quản lý tài khoản và phân quyền cần API quản trị chuyên biệt từ Backend.</div>
+          <p class="admin-sidebar-group">WORKSPACE</p>
+          <a href="./admin-dashboard.html" aria-current="page"
+            ><i class="ph ph-squares-four"></i><span>Tổng quan</span></a
+          >
+          <p class="admin-sidebar-group">STORE</p>
+          <a href="./admin-products.html"
+            ><i class="ph ph-package"></i><span>Sản phẩm</span></a
+          >
+          <p class="admin-sidebar-group">IDENTITY</p>
+          <a href="./admin-management.html#users"
+            ><i class="ph ph-users"></i><span>Người dùng</span></a
+          >
+          <p class="admin-sidebar-group">COMMERCE</p>
+          <a href="./admin-management.html#orders"
+            ><i class="ph ph-receipt"></i><span>Đơn hàng</span></a
+          >
+          <p class="admin-sidebar-group">FEEDBACK</p>
+          <a href="./admin-management.html#reviews"
+            ><i class="ph ph-star"></i><span>Đánh giá</span></a
+          >
+          <p class="admin-sidebar-group">AUDIT</p>
+          <a href="./admin-management.html#audit-logs"
+            ><i class="ph ph-shield-check"></i><span>Nhật ký hoạt động</span></a
+          >
+          <p class="admin-sidebar-group">CUSTOMER CARE</p>
+          <a href="./admin-support.html"
+            ><i class="ph ph-headset"></i><span>Support Desk</span></a
+          >
+        </nav>
+        <div class="admin-sidebar-note">
+          Quản lý tài khoản và phân quyền cần API quản trị chuyên biệt từ
+          Backend.
+        </div>
       </aside>
 
       <main class="admin-dashboard-main min-w-0">
-        <header class="admin-page-header mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <header
+          class="admin-page-header mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+        >
           <div>
-            <span class="admin-eyebrow text-sm font-medium tracking-widest uppercase">Quản trị</span>
+            <span
+              class="admin-eyebrow text-sm font-medium tracking-widest uppercase"
+              >Quản trị</span
+            >
             <h1 class="mt-1 text-3xl font-bold md:text-4xl">Tổng quan</h1>
             <p class="mt-1">Tình hình hoạt động cửa hàng trong nháy mắt</p>
           </div>
           <div class="flex flex-wrap gap-3">
-            <button id="admin-refresh-btn" class="admin-button admin-button-secondary"><i class="ph ph-arrow-clockwise"></i> Làm mới</button>
-            <a href="./admin-products.html" class="admin-button admin-button-primary"><i class="ph ph-package"></i> Quản lý sản phẩm</a>
+            <button
+              id="admin-refresh-btn"
+              class="admin-button admin-button-secondary"
+            >
+              <i class="ph ph-arrow-clockwise"></i> Làm mới
+            </button>
+            <a
+              href="./admin-products.html"
+              class="admin-button admin-button-primary"
+              ><i class="ph ph-package"></i> Quản lý sản phẩm</a
+            >
           </div>
         </header>
 
@@ -42,57 +80,215 @@
         <div id="admin-gate" class="hidden py-20 text-center"></div>
 
         <div id="admin-dashboard-body" class="hidden space-y-6">
-          <section class="admin-kpi-grid grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Chỉ số tổng quan">
+          <section
+            class="admin-kpi-grid grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+            aria-label="Chỉ số tổng quan"
+          >
             <article class="admin-panel admin-kpi-card">
-              <div class="admin-kpi-heading"><p>Tổng giá trị đơn hàng (30 ngày)</p><span class="admin-kpi-icon"><i class="ph ph-currency-circle-dollar"></i></span></div>
-              <p id="kpi-gmv" class="admin-kpi-value">—</p><p class="admin-kpi-caption">Không bao gồm đơn đã hủy</p>
+              <div class="admin-kpi-heading">
+                <p>Tổng giá trị đơn hàng (30 ngày)</p>
+                <span class="admin-kpi-icon"
+                  ><i class="ph ph-currency-circle-dollar"></i
+                ></span>
+              </div>
+              <p id="kpi-gmv" class="admin-kpi-value">—</p>
+              <p class="admin-kpi-caption">Không bao gồm đơn đã hủy</p>
             </article>
             <article class="admin-panel admin-kpi-card">
-              <div class="admin-kpi-heading"><p>Tổng đơn hàng</p><span class="admin-kpi-icon"><i class="ph ph-receipt"></i></span></div>
-              <p id="kpi-orders" class="admin-kpi-value">—</p><p id="kpi-orders-pending" class="admin-kpi-caption">—</p>
+              <div class="admin-kpi-heading">
+                <p>Tổng đơn hàng</p>
+                <span class="admin-kpi-icon"
+                  ><i class="ph ph-receipt"></i
+                ></span>
+              </div>
+              <p id="kpi-orders" class="admin-kpi-value">—</p>
+              <p id="kpi-orders-pending" class="admin-kpi-caption">—</p>
             </article>
             <article class="admin-panel admin-kpi-card">
-              <div class="admin-kpi-heading"><p>Người dùng</p><span class="admin-kpi-icon"><i class="ph ph-users"></i></span></div>
-              <p id="kpi-users" class="admin-kpi-value">—</p><p id="kpi-users-new" class="admin-kpi-caption">—</p>
+              <div class="admin-kpi-heading">
+                <p>Người dùng</p>
+                <span class="admin-kpi-icon"><i class="ph ph-users"></i></span>
+              </div>
+              <p id="kpi-users" class="admin-kpi-value">—</p>
+              <p id="kpi-users-new" class="admin-kpi-caption">—</p>
             </article>
             <article class="admin-panel admin-kpi-card">
-              <div class="admin-kpi-heading"><p>Sản phẩm</p><span class="admin-kpi-icon"><i class="ph ph-package"></i></span></div>
-              <p id="kpi-products" class="admin-kpi-value">—</p><p id="kpi-lowstock" class="admin-kpi-caption">—</p>
+              <div class="admin-kpi-heading">
+                <p>Sản phẩm</p>
+                <span class="admin-kpi-icon"
+                  ><i class="ph ph-package"></i
+                ></span>
+              </div>
+              <p id="kpi-products" class="admin-kpi-value">—</p>
+              <p id="kpi-lowstock" class="admin-kpi-caption">—</p>
             </article>
           </section>
 
-          <section class="admin-analytics-grid grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <section class="admin-panel">
+            <div class="admin-panel-heading">
+              <div>
+                <p class="admin-panel-kicker">WORKSPACES</p>
+                <h2>Truy cập nhanh theo nghiệp vụ</h2>
+                <p class="admin-panel-subtitle">
+                  Mỗi khu vực có không gian quản lý riêng.
+                </p>
+              </div>
+            </div>
+            <div class="admin-shortcut-grid">
+              <a class="admin-shortcut-card" href="./admin-products.html"
+                ><span class="admin-shortcut-icon"
+                  ><i class="ph ph-package"></i></span
+                ><span
+                  ><strong>Sản phẩm & kho</strong
+                  ><span
+                    >Danh mục, giá bán, tồn kho và trạng thái kinh doanh.</span
+                  ></span
+                ></a
+              >
+              <a
+                class="admin-shortcut-card"
+                href="./admin-management.html#users"
+                ><span class="admin-shortcut-icon"
+                  ><i class="ph ph-users"></i></span
+                ><span
+                  ><strong>Khách hàng & tài khoản</strong
+                  ><span
+                    >Hồ sơ, quyền truy cập và trạng thái tài khoản.</span
+                  ></span
+                ></a
+              >
+              <a
+                class="admin-shortcut-card"
+                href="./admin-management.html#orders"
+                ><span class="admin-shortcut-icon"
+                  ><i class="ph ph-truck"></i></span
+                ><span
+                  ><strong>Vận hành đơn hàng</strong
+                  ><span>Theo dõi giao dịch và tiến độ xử lý.</span></span
+                ></a
+              >
+              <a
+                class="admin-shortcut-card"
+                href="./admin-management.html#reviews"
+                ><span class="admin-shortcut-icon"
+                  ><i class="ph ph-chat-centered-text"></i></span
+                ><span
+                  ><strong>Chất lượng dịch vụ</strong
+                  ><span
+                    >Đánh giá khách hàng và kiểm duyệt nội dung.</span
+                  ></span
+                ></a
+              >
+              <a class="admin-shortcut-card" href="./admin-support.html"
+                ><span class="admin-shortcut-icon"
+                  ><i class="ph ph-headset"></i></span
+                ><span
+                  ><strong>Support Desk</strong
+                  ><span
+                    >Phiếu hỗ trợ, phân loại và phản hồi đa kênh.</span
+                  ></span
+                ></a
+              >
+              <a
+                class="admin-shortcut-card"
+                href="./admin-management.html#audit-logs"
+                ><span class="admin-shortcut-icon"
+                  ><i class="ph ph-shield-check"></i></span
+                ><span
+                  ><strong>Kiểm soát & nhật ký</strong
+                  ><span>Lịch sử hành động và truy vết quản trị.</span></span
+                ></a
+              >
+            </div>
+          </section>
+          <section
+            class="admin-analytics-grid grid grid-cols-1 gap-4 lg:grid-cols-3"
+          >
             <article class="admin-panel admin-chart-panel lg:col-span-2">
-              <div class="admin-panel-heading"><div><p class="admin-panel-kicker">PHÂN TÍCH</p><h2>Giá trị đơn hàng</h2><p class="admin-panel-subtitle">30 ngày gần nhất</p></div><span class="admin-panel-icon"><i class="ph ph-chart-line-up"></i></span></div>
+              <div class="admin-panel-heading">
+                <div>
+                  <p class="admin-panel-kicker">PHÂN TÍCH</p>
+                  <h2>Giá trị đơn hàng</h2>
+                  <p class="admin-panel-subtitle">30 ngày gần nhất</p>
+                </div>
+                <span class="admin-panel-icon"
+                  ><i class="ph ph-chart-line-up"></i
+                ></span>
+              </div>
               <div id="admin-chart" class="admin-chart h-64"></div>
             </article>
             <article class="admin-panel">
-              <div class="admin-panel-heading"><div><p class="admin-panel-kicker">ĐƠN HÀNG</p><h2>Trạng thái</h2></div><span class="admin-panel-icon"><i class="ph ph-chart-donut"></i></span></div>
+              <div class="admin-panel-heading">
+                <div>
+                  <p class="admin-panel-kicker">ĐƠN HÀNG</p>
+                  <h2>Trạng thái</h2>
+                </div>
+                <span class="admin-panel-icon"
+                  ><i class="ph ph-chart-donut"></i
+                ></span>
+              </div>
               <div id="admin-order-status" class="admin-status-list"></div>
             </article>
           </section>
 
           <section class="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <article class="admin-panel">
-              <div class="admin-panel-heading"><div><p class="admin-panel-kicker">KHO HÀNG</p><h2>Cảnh báo tồn kho thấp</h2></div><span class="admin-panel-icon"><i class="ph ph-warning-circle"></i></span></div>
-              <div id="admin-low-stock" class="admin-data-table overflow-x-auto"></div>
+              <div class="admin-panel-heading">
+                <div>
+                  <p class="admin-panel-kicker">KHO HÀNG</p>
+                  <h2>Cảnh báo tồn kho thấp</h2>
+                </div>
+                <span class="admin-panel-icon"
+                  ><i class="ph ph-warning-circle"></i
+                ></span>
+              </div>
+              <div
+                id="admin-low-stock"
+                class="admin-data-table overflow-x-auto"
+              ></div>
             </article>
             <article class="admin-panel">
-              <div class="admin-panel-heading"><div><p class="admin-panel-kicker">HIỆU SUẤT</p><h2>Sản phẩm bán chạy</h2></div><span class="admin-panel-icon"><i class="ph ph-trend-up"></i></span></div>
-              <div id="admin-top-selling" class="admin-data-table overflow-x-auto"></div>
+              <div class="admin-panel-heading">
+                <div>
+                  <p class="admin-panel-kicker">HIỆU SUẤT</p>
+                  <h2>Sản phẩm bán chạy</h2>
+                </div>
+                <span class="admin-panel-icon"
+                  ><i class="ph ph-trend-up"></i
+                ></span>
+              </div>
+              <div
+                id="admin-top-selling"
+                class="admin-data-table overflow-x-auto"
+              ></div>
             </article>
           </section>
 
           <section class="admin-panel admin-orders-panel">
             <div class="admin-panel-heading admin-orders-heading">
-              <div><p class="admin-panel-kicker">GIAO DỊCH</p><h2>Đơn hàng gần đây</h2><p class="admin-panel-subtitle">Theo dõi và cập nhật trạng thái đơn hàng</p></div>
-              <label class="admin-filter-label" for="admin-order-status-filter">Lọc trạng thái
+              <div>
+                <p class="admin-panel-kicker">GIAO DỊCH</p>
+                <h2>Đơn hàng gần đây</h2>
+                <p class="admin-panel-subtitle">
+                  Theo dõi và cập nhật trạng thái đơn hàng
+                </p>
+              </div>
+              <label class="admin-filter-label" for="admin-order-status-filter"
+                >Lọc trạng thái
                 <select id="admin-order-status-filter" class="admin-filter">
-                  <option value="">Tất cả trạng thái</option><option value="PENDING">PENDING</option><option value="PROCESSING">PROCESSING</option><option value="SHIPPED">SHIPPED</option><option value="DELIVERED">DELIVERED</option><option value="CANCELLED">CANCELLED</option>
+                  <option value="">Tất cả trạng thái</option>
+                  <option value="PENDING">PENDING</option>
+                  <option value="PROCESSING">PROCESSING</option>
+                  <option value="SHIPPED">SHIPPED</option>
+                  <option value="DELIVERED">DELIVERED</option>
+                  <option value="CANCELLED">CANCELLED</option>
                 </select>
               </label>
             </div>
-            <div id="admin-recent-orders" class="admin-data-table overflow-x-auto"></div>
+            <div
+              id="admin-recent-orders"
+              class="admin-data-table overflow-x-auto"
+            ></div>
           </section>
         </div>
       </main>
