@@ -707,3 +707,41 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
   gap: .55rem;
 }
+
+
+/* At phone widths, category chips wrap into rows instead of forcing horizontal page scroll. */
+@media (max-width: 639px) {
+  #support-type-filters,
+  .support-type-filters {
+    display: flex;
+    flex-wrap: wrap !important;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: visible !important;
+    box-sizing: border-box;
+    gap: .35rem;
+  }
+  #support-type-filters > button,
+  .support-type-filters > button {
+    flex: 1 1 calc(50% - .35rem) !important;
+    min-width: 0;
+    justify-content: space-between;
+    white-space: normal;
+    padding-inline: .55rem;
+    font-size: .7rem;
+  }
+  #support-type-filters > button span,
+  .support-type-filters > button span { flex: none; }
+  .support-toolbar,
+  .support-board-toolbar,
+  #support-status-filters,
+  #support-archive-views,
+  #support-view-modes,
+  #support-desk-list,
+  .support-ticket-list {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
