@@ -571,3 +571,51 @@
   outline: 3px solid rgb(66 104 201 / 25%);
   outline-offset: 2px;
 }
+
+
+.admin-sidebar-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  margin-top: .7rem;
+  border: 1px solid #e5eaf2;
+  border-radius: .65rem;
+  background: #fff;
+  padding: .4rem .6rem;
+  color: #64728a;
+  font-size: .7rem;
+  font-weight: 650;
+}
+.admin-sidebar-toggle:hover { background: #f7f9fd; color: #3158b5; }
+.admin-sidebar-toggle:focus-visible { outline: 3px solid rgb(66 104 201 / 25%); outline-offset: 2px; }
+.admin-sidebar-compact .admin-workspace-layout,
+.admin-sidebar-compact .admin-dashboard-layout {
+  grid-template-columns: 76px minmax(0, 1fr) !important;
+}
+.admin-sidebar-compact .admin-sidebar { padding: .55rem; }
+.admin-sidebar-compact .admin-sidebar-brand h1,
+.admin-sidebar-compact .admin-sidebar-brand h2,
+.admin-sidebar-compact .admin-sidebar-brand p,
+.admin-sidebar-compact .admin-sidebar-note,
+.admin-sidebar-compact .admin-sidebar > div:not(.admin-sidebar-brand),
+.admin-sidebar-compact .admin-worktree > a span,
+.admin-sidebar-compact .admin-worktree details > summary span,
+.admin-sidebar-compact .admin-worktree details > summary::after,
+.admin-sidebar-compact .admin-worktree details > a,
+.admin-sidebar-compact .admin-sidebar-group,
+.admin-sidebar-compact .admin-sidebar-toggle span {
+  display: none !important;
+}
+.admin-sidebar-compact .admin-worktree > a,
+.admin-sidebar-compact .admin-worktree details > summary {
+  justify-content: center;
+  padding-inline: .35rem;
+}
+.admin-sidebar-compact .admin-sidebar-toggle { justify-content: center; width: 100%; }
+.admin-sidebar-compact .admin-sidebar-toggle i { font-size: 1.1rem; }
+@media (max-width: 1023px) {
+  .admin-sidebar-compact .admin-workspace-layout,
+  .admin-sidebar-compact .admin-dashboard-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
