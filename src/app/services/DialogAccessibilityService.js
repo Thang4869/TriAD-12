@@ -21,7 +21,7 @@ export class DialogAccessibilityService {
     this.observer = new MutationObserver(() => this._syncActiveDialog());
     this.observer.observe(this.root.body, {
       attributes: true,
-      attributeFilter: ["class", "aria-hidden"],
+      attributeFilter: ["class", "aria-hidden", "hidden"],
       subtree: true,
     });
 
@@ -36,7 +36,7 @@ export class DialogAccessibilityService {
     ].filter(
       (dialog) =>
         dialog.getAttribute("aria-hidden") !== "true" &&
-        !dialog.hasAttribute("hidden") &&
+        !dialog.closest("[hidden]") &&
         !dialog.closest(".hidden"),
     );
   }
@@ -45,6 +45,7 @@ export class DialogAccessibilityService {
     return [...dialog.querySelectorAll(FOCUSABLE_SELECTOR)].filter(
       (element) =>
         !element.hasAttribute("hidden") &&
+        !element.closest("[hidden]") &&
         !element.closest(".hidden") &&
         element.getAttribute("aria-hidden") !== "true" &&
         element.getClientRects().length > 0,
