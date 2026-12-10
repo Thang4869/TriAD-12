@@ -1,3 +1,5 @@
+import { motionPreferences } from "./MotionPreferencesService.js";
+
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -125,10 +127,27 @@ export class ProfileRenderer {
       link.append(glyph);
       shortcuts.append(link);
     });
-    sidebar.append(identity, shortcuts);
+    const sectionNav = element("nav", "profile-section-nav rounded-2xl border border-slate-200 bg-white p-3 shadow-sm");
+    sectionNav.setAttribute("aria-label", "Các mục hồ sơ");
+    sectionNav.append(element("h3", "px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400", "Không gian cá nhân"));
+    [
+      ["Thông tin cá nhân", "#profile-personal", "ph-user"],
+      ["Tài khoản", "#profile-account", "ph-identification-card"],
+      ["Bảo mật", "#profile-security", "ph-shield-check"],
+      ["Giao diện & chuyển động", "#profile-preferences", "ph-sparkle"],
+    ].forEach(([label, href, icon]) => {
+      const link = element("a", "profile-section-link", label);
+      link.href = href;
+      const glyph = element("span", "text-lg");
+      glyph.innerHTML = `<i class="ph ${icon}" aria-hidden="true"></i>`;
+      link.prepend(glyph);
+      sectionNav.append(link);
+    });
+    sidebar.append(identity, shortcuts, sectionNav);
 
     const main = element("div", "space-y-6 lg:col-span-8");
     const formCard = element("section", "rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8");
+    formCard.id = "profile-personal";
     const header = element("div", "mb-6 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between");
     const heading = element("div");
     heading.append(
@@ -192,6 +211,7 @@ export class ProfileRenderer {
     formCard.append(header, form);
 
     const accountCard = element("section", "rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8");
+    accountCard.id = "profile-account";
     accountCard.append(
       element("h2", "text-lg font-semibold text-slate-900", "Thông tin tài khoản"),
       element("p", "mt-1 text-sm text-slate-500", "Thông tin hệ thống liên quan đến tài khoản TriAD của bạn."),
@@ -209,6 +229,7 @@ export class ProfileRenderer {
     accountCard.append(details);
 
     const securityCard = element("section", "profile-security-card rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8");
+    securityCard.id = "profile-security";
     const securityHeader = element("div", "flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between");
     const securityIntro = element("div", "flex items-start gap-4");
     const securityIcon = element("span", "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-2xl text-blue-700");
@@ -399,7 +420,45 @@ export class ProfileRenderer {
       securityCard.append(enabled, disableForm);
     }
 
-    main.append(formCard, accountCard, securityCard);
+    const preferencesCard = element("section", "profile-preferences-card rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8");
+    preferencesCard.id = "profile-preferences";
+    preferencesCard.append(
+      element("h2", "text-lg font-semibold text-slate-900", "Giao diện & chuyển động"),
+      element("p", "mt-1 text-sm leading-6 text-slate-500", "Tùy chỉnh từng nhóm hiệu ứng. Thiết lập được lưu trên thiết bị này."),
+    );
+    const motionOptions = [
+      ["pageTransitions", "Chuyển cảnh giữa các trang", "Hiệu ứng chuyển trang dạng cross-fade và shared transition."],
+      ["navigationProgress", "Thanh tiến trình điều hướng", "Thanh tiến trình mảnh khi mở trang hoặc chuyển khu vực."],
+      ["microInteractions", "Tương tác vi mô", "Hover, press, focus và phản hồi nút bấm."],
+      ["loadingEffects", "Hiệu ứng tải dữ liệu", "Skeleton shimmer và trạng thái loading mềm."],
+      ["revealAnimations", "Hiệu ứng xuất hiện nội dung", "Reveal và stagger nhẹ cho thẻ, danh sách và bảng."],
+    ];
+    const motionList = element("div", "profile-motion-options mt-5");
+    const currentMotion = motionPreferences.getAll();
+    motionOptions.forEach(([key, label, description]) => {
+      const row = element("label", "profile-motion-option");
+      const copy = element("span", "min-w-0");
+      copy.append(
+        element("span", "block text-sm font-semibold text-slate-800", label),
+        element("span", "mt-1 block text-xs leading-5 text-slate-500", description),
+      );
+      const input = element("input", "profile-motion-toggle");
+      input.type = "checkbox";
+      input.name = key;
+      input.checked = currentMotion[key];
+      input.setAttribute("aria-label", label);
+      input.addEventListener("change", () => {
+        motionPreferences.setPreference(key, input.checked);
+      });
+      row.append(copy, input);
+      motionList.append(row);
+    });
+    preferencesCard.append(motionList);
+    preferencesCard.append(
+      element("p", "mt-4 rounded-xl bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-500", "TriAD vẫn ưu tiên cài đặt Giảm chuyển động (Reduce Motion) của hệ điều hành. Khi tùy chọn này bật, hiệu ứng chuyển động sẽ được tắt tự động."),
+    );
+
+    main.append(formCard, accountCard, securityCard, preferencesCard);
     layout.append(sidebar, main);
     this.container.replaceChildren(layout);
   }
