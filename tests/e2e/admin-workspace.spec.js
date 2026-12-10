@@ -1,0 +1,60 @@
+import { test, expect } from "@playwright/test";
+
+const viewports = [
+  { width: 320, height: 800 },
+  { width: 375, height: 812 },
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+  { width: 1440, height: 900 },
+];
+
+test("admin Support Desk keeps a focused header and fits common viewports", async ({
+  page,
+}) => {
+  await page.route("**/api/**", async (route) => {
+    await route.fulfill({
+      json: {
+        data: {
+          tickets: [],
+          total: 0,
+          page: 1,
+          limit: 50,
+          totalPages: 0,
+          products: [],
+        },
+      },
+    });
+  });
+
+  for (const viewport of viewports) {
+    await page.setViewportSize(viewport);
+    await page.goto("/pages/admin-support.html");
+
+    await expect(page.locator("body")).toHaveClass(/admin-route/);
+    await expect(page.locator("#main-header")).toBeVisible();
+    await expect(page.locator("#main-header nav")).toBeHidden();
+    await expect(page.locator(".admin-sidebar")).toBeVisible();
+
+    const diagnostics = await page.evaluate(() =>
+      Array.from(document.querySelectorAll("body *"))
+        .map((element) => ({
+          tag: element.tagName,
+          id: element.id,
+          className:
+            typeof element.className === "string" ? element.className : "",
+          right: Math.round(element.getBoundingClientRect().right),
+          width: Math.round(element.getBoundingClientRect().width),
+        }))
+        .filter((element) => element.right > window.innerWidth + 1)
+        .slice(0, 12),
+    );
+    const documentWidth = await page.evaluate(
+      () => document.documentElement.scrollWidth,
+    );
+
+    expect(
+      documentWidth,
+      `Unexpected horizontal overflow at ${viewport.width}px: ${JSON.stringify(diagnostics)}`,
+    ).toBeLessThanOrEqual(viewport.width);
+  }
+});

@@ -4,9 +4,11 @@ import { resolve, relative } from "node:path";
 
 const outputDirectory = resolve(process.argv[2] || "dist");
 const limits = {
-  totalJavaScriptGzipKiB: 48,
+  initialJavaScriptGzipKiB: 48,
   largestJavaScriptGzipKiB: 32,
-  totalCssGzipKiB: 18,
+  initialCssGzipKiB: 18,
+  adminSupportJavaScriptGzipKiB: 16,
+  adminSupportCssGzipKiB: 4,
 };
 
 async function collectAssets(directory) {
@@ -41,11 +43,26 @@ if (assets.length === 0) {
   );
   process.exit(1);
 }
+
 const javascript = assets.filter(({ type }) => type === "js");
 const stylesheets = assets.filter(({ type }) => type === "css");
+const adminSupportJavaScript = javascript.filter(({ file }) =>
+  /(?:^|\/)admin-support-[^/]+\.js$/i.test(file),
+);
+const adminSupportCss = stylesheets.filter(({ file }) =>
+  /(?:^|\/)admin-support-[^/]+\.css$/i.test(file),
+);
+const initialJavaScript = javascript.filter(
+  (asset) => !adminSupportJavaScript.includes(asset),
+);
+const initialCss = stylesheets.filter(
+  (asset) => !adminSupportCss.includes(asset),
+);
 const sum = (items) => items.reduce((total, item) => total + item.gzipKiB, 0);
-const totalJavaScript = sum(javascript);
-const totalCss = sum(stylesheets);
+const totalJavaScript = sum(initialJavaScript);
+const totalCss = sum(initialCss);
+const supportJavaScript = sum(adminSupportJavaScript);
+const supportCss = sum(adminSupportCss);
 const largestJavaScript = Math.max(
   0,
   ...javascript.map(({ gzipKiB }) => gzipKiB),
@@ -58,22 +75,32 @@ for (const asset of assets.sort((a, b) => b.gzipKiB - a.gzipKiB)) {
   );
 }
 console.log(
-  `Total JavaScript: ${totalJavaScript.toFixed(2)} / ${limits.totalJavaScriptGzipKiB} KiB`,
+  `Initial JavaScript: ${totalJavaScript.toFixed(2)} / ${limits.initialJavaScriptGzipKiB} KiB`,
 );
 console.log(
   `Largest JavaScript chunk: ${largestJavaScript.toFixed(2)} / ${limits.largestJavaScriptGzipKiB} KiB`,
 );
 console.log(
-  `Total CSS: ${totalCss.toFixed(2)} / ${limits.totalCssGzipKiB} KiB`,
+  `Initial CSS: ${totalCss.toFixed(2)} / ${limits.initialCssGzipKiB} KiB`,
+);
+console.log(
+  `Admin Support lazy JavaScript: ${supportJavaScript.toFixed(2)} / ${limits.adminSupportJavaScriptGzipKiB} KiB`,
+);
+console.log(
+  `Admin Support lazy CSS: ${supportCss.toFixed(2)} / ${limits.adminSupportCssGzipKiB} KiB`,
 );
 
 const violations = [];
-if (totalJavaScript > limits.totalJavaScriptGzipKiB)
-  violations.push("total JavaScript gzip budget exceeded");
+if (totalJavaScript > limits.initialJavaScriptGzipKiB)
+  violations.push("initial JavaScript gzip budget exceeded");
 if (largestJavaScript > limits.largestJavaScriptGzipKiB)
   violations.push("largest JavaScript chunk gzip budget exceeded");
-if (totalCss > limits.totalCssGzipKiB)
-  violations.push("total CSS gzip budget exceeded");
+if (totalCss > limits.initialCssGzipKiB)
+  violations.push("initial CSS gzip budget exceeded");
+if (supportJavaScript > limits.adminSupportJavaScriptGzipKiB)
+  violations.push("Admin Support lazy JavaScript gzip budget exceeded");
+if (supportCss > limits.adminSupportCssGzipKiB)
+  violations.push("Admin Support lazy CSS gzip budget exceeded");
 if (violations.length) {
   for (const violation of violations) console.error(`::error::${violation}`);
   process.exit(1);

@@ -2,17 +2,23 @@
   <div class="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
     <div class="admin-workspace-layout grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
       <aside class="admin-sidebar h-fit lg:sticky lg:top-28">
-        <div class="px-3 pb-4">
+        <div class="admin-sidebar-brand">
           <p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand-accent">TriAD Workspace</p>
           <h2 class="mt-1 text-xl font-bold">Quản trị hệ thống</h2>
         </div>
         <nav class="admin-sidebar-nav" aria-label="Điều hướng quản trị">
-          <a href="./admin-dashboard.html" class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50"><i class="ph ph-squares-four text-lg"></i> Tổng quan</a>
-          <a href="./admin-products.html" aria-current="page" class="is-active"><i class="ph ph-package text-lg"></i> Sản phẩm</a>
-          <a href="./admin-management.html#orders" class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50"><i class="ph ph-receipt text-lg"></i> Đơn hàng</a>
-          <a href="./admin-management.html#reviews" class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50"><i class="ph ph-star text-lg"></i> Đánh giá</a>
-          <a href="./admin-management.html#audit-logs" class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50"><i class="ph ph-shield-check text-lg"></i> Nhật ký hoạt động</a>
-        </nav>
+  <p class="admin-sidebar-group">WORKSPACE</p>
+  <a href="./admin-dashboard.html"><i class="ph ph-squares-four"></i><span>Tổng quan</span></a>
+  <p class="admin-sidebar-group">STORE</p>
+  <a href="./admin-products.html" aria-current="page"><i class="ph ph-package"></i><span>Sản phẩm</span></a>
+  <p class="admin-sidebar-group">OPERATIONS</p>
+  <a href="./admin-management.html#users"><i class="ph ph-users"></i><span>Người dùng</span></a>
+  <a href="./admin-management.html#orders"><i class="ph ph-receipt"></i><span>Đơn hàng</span></a>
+  <a href="./admin-management.html#reviews"><i class="ph ph-star"></i><span>Đánh giá</span></a>
+  <a href="./admin-management.html#audit-logs"><i class="ph ph-shield-check"></i><span>Nhật ký hoạt động</span></a>
+  <p class="admin-sidebar-group">CUSTOMER CARE</p>
+  <a href="./admin-support.html"><i class="ph ph-headset"></i><span>Support Desk</span></a>
+</nav>
       </aside>
       <main class="min-w-0">
     <!-- Header -->
