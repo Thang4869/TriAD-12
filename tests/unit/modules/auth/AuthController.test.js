@@ -17,6 +17,9 @@ vi.mock("../../../../src/modules/auth/AuthService.js", () => ({
     logout: vi.fn(),
     getCurrentUser: vi.fn(),
     expireSession: vi.fn(),
+    requestPasswordReset: vi.fn(),
+    verifyPasswordResetCode: vi.fn(),
+    completePasswordReset: vi.fn(),
   },
 }));
 
@@ -54,8 +57,15 @@ const renderAuthDom = () => {
       <input id="auth-phone" value=" 0900000000 ">
       <div id="auth-register-fields"></div>
       <button id="auth-submit-btn"></button>
+      <button id="auth-forgot-password" type="button"></button>
     </form>
-    <form id="auth-totp-form" class="hidden">
+    <form id="auth-recovery-form" class="hidden">
+      <div id="auth-recovery-identity-fields"><input id="auth-recovery-email"><input id="auth-recovery-full-name"><input id="auth-recovery-phone"><button id="auth-recovery-request" type="submit"></button></div>
+      <div id="auth-recovery-code-fields" class="hidden"><input id="auth-recovery-code"><label id="auth-recovery-totp-field" class="hidden"><input id="auth-recovery-totp"></label><button id="auth-recovery-verify" type="submit"></button></div>
+      <div id="auth-recovery-password-fields" class="hidden"><input id="auth-recovery-new-password"><input id="auth-recovery-confirm-password"><button id="auth-recovery-complete" type="submit"></button></div>
+      <button id="auth-recovery-back" type="button"></button>
+    </form>
+    <a id="auth-resend-verification-link"></a>    <form id="auth-totp-form" class="hidden">
       <div id="auth-totp-control" class="auth-otp-control">
         <div class="auth-otp-cells" aria-hidden="true">
           <span></span><span></span><span></span><span></span><span></span><span></span>
@@ -778,5 +788,61 @@ describe("AuthController", () => {
     expect(() => controller.requireAuth(action)).not.toThrow();
     expect(action).not.toHaveBeenCalled();
     expect(controller._pendingAction).toBe(action);
+  });
+  it("opens the recovery view from the sign-in form", () => {
+    document.getElementById("auth-forgot-password").click();
+    expect(document.getElementById("auth-modal-title").textContent).toBe(
+      "Khôi phục tài khoản",
+    );
+    expect(
+      document
+        .getElementById("auth-recovery-form")
+        .classList.contains("hidden"),
+    ).toBe(false);
+    expect(
+      document.getElementById("auth-form").classList.contains("hidden"),
+    ).toBe(true);
+    expect(document.getElementById("auth-recovery-email").value).toBe(
+      "user@example.com",
+    );
+  });
+  it("moves through the email recovery steps", async () => {
+    authService.requestPasswordReset.mockResolvedValue({
+      message: "If the details match, a code was sent.",
+    });
+    authService.verifyPasswordResetCode.mockResolvedValue({
+      resetToken: "r".repeat(64),
+    });
+    authService.completePasswordReset.mockResolvedValue({ message: "Updated" });
+    document.getElementById("auth-forgot-password").click();
+    const form = document.getElementById("auth-recovery-form");
+    await controller.handlePasswordRecoverySubmit({
+      preventDefault: vi.fn(),
+      currentTarget: form,
+    });
+    document.getElementById("auth-recovery-code").value = "123456";
+    await controller.handlePasswordRecoverySubmit({
+      preventDefault: vi.fn(),
+      currentTarget: form,
+    });
+    expect(
+      document
+        .getElementById("auth-recovery-password-fields")
+        .classList.contains("hidden"),
+    ).toBe(false);
+    document.getElementById("auth-recovery-new-password").value =
+      "replacement-value";
+    document.getElementById("auth-recovery-confirm-password").value =
+      "replacement-value";
+    await controller.handlePasswordRecoverySubmit({
+      preventDefault: vi.fn(),
+      currentTarget: form,
+    });
+    expect(authService.completePasswordReset).toHaveBeenCalled();
+    expect(
+      document
+        .getElementById("auth-recovery-form")
+        .classList.contains("hidden"),
+    ).toBe(true);
   });
 });
