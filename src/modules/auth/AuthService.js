@@ -89,8 +89,14 @@ export class AuthService {
     window.location.assign(target.toString());
   }
 
-  async verifyOAuthTOTP(token) {
-    const result = await this.api.post("/auth/verify-totp", { token });
+  async verifyOAuthTOTP(token, oauthChallengeCode) {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(oauthChallengeCode || "")) {
+      throw new Error("Phiên xác minh OAuth không hợp lệ hoặc đã hết hạn.");
+    }
+    const result = await this.api.post("/auth/verify-totp", {
+      token,
+      oauthChallengeCode,
+    });
 
     setCsrfToken(result.csrfToken);
     this._persistUser(result.user);
