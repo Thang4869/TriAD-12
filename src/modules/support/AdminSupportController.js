@@ -224,6 +224,8 @@ export class AdminSupportController {
     });
     detail?.addEventListener("click", (event) => {
       if (event.target.closest("[data-restore-account]")) void this.restore();
+      if (event.target.closest("[data-archive-ticket]")) void this.archiveTicket();
+      if (event.target.closest("[data-restore-archive]")) void this.restoreArchived();
     });
     detail?.addEventListener("change", (event) => {
       if (event.target.id === "support-ticket-status") {
@@ -540,23 +542,24 @@ export class AdminSupportController {
           ${isArchived ? '<div class="support-archive-notice">Phiếu đang được lưu trữ. Hãy khôi phục để tiếp tục thao tác.</div>' : ""}
           ${canArchive ? '<div class="support-archive-actions"><button type="button" data-archive-ticket class="admin-button admin-button-secondary"><i class="ph ph-archive-box"></i> Lưu trữ phiếu</button></div>' : ""}
           ${isArchived ? '<div class="support-archive-actions"><button type="button" data-restore-archive class="admin-button admin-button-primary"><i class="ph ph-arrow-counter-clockwise"></i> Khôi phục khỏi kho</button></div>' : ""}
-          ${isArchived ? "" : '<form id="support-staff-reply" class="support-reply-form">'} 
-            <div>
-              <h3>Phản hồi yêu cầu</h3>
-              <p>Phản hồi công khai sẽ được gửi đến email ${escapeHtml(ticket.requesterEmail)}.</p>
-            </div>
-            <label class="support-reply-mode">Loại nội dung
-              <select name="replyMode">
-                <option value="public">Phản hồi qua email cho khách hàng</option>
-                <option value="internal">Ghi chú nội bộ (không gửi email)</option>
-              </select>
-            </label>
-            <textarea name="body" required minlength="2" maxlength="4000" placeholder="Nhập nội dung phản hồi hoặc ghi chú xử lý..."></textarea>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <span class="text-xs text-slate-400">Tối đa 4.000 ký tự</span>
-              <button type="submit" class="admin-button admin-button-primary"><i class="ph ph-paper-plane-tilt"></i> Gửi phản hồi</button>
-            </div>
-          ${isArchived ? "" : "</form>"}
+          ${isArchived ? "" : `
+            <form id="support-staff-reply" class="support-reply-form">
+              <div>
+                <h3>Phản hồi yêu cầu</h3>
+                <p>Phản hồi công khai sẽ được gửi đến email ${escapeHtml(ticket.requesterEmail)}.</p>
+              </div>
+              <label class="support-reply-mode">Loại nội dung
+                <select name="replyMode">
+                  <option value="public">Phản hồi qua email cho khách hàng</option>
+                  <option value="internal">Ghi chú nội bộ (không gửi email)</option>
+                </select>
+              </label>
+              <textarea name="body" required minlength="2" maxlength="4000" placeholder="Nhập nội dung phản hồi hoặc ghi chú xử lý..."></textarea>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <span class="text-xs text-slate-400">Tối đa 4.000 ký tự</span>
+                <button type="submit" class="admin-button admin-button-primary"><i class="ph ph-paper-plane-tilt"></i> Gửi phản hồi</button>
+              </div>
+            </form>`}
           ${
             canRestore
               ? `
