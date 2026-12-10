@@ -102,14 +102,14 @@ body {
 }
 
 /* Navigation */
-nav a {
+#main-header nav a {
   position: relative;
   color: var(--color-brand-dark);
   transition: color var(--transition-medium);
   font-weight: 500;
 }
 
-nav a::after {
+#main-header nav a::after {
   content: "";
   position: absolute;
   bottom: -2px;
@@ -121,11 +121,37 @@ nav a::after {
   transition: width var(--transition-medium);
 }
 
-nav a:hover::after,
-nav a.active::after {
+#main-header nav a:hover::after,
+#main-header nav a.active::after {
   width: 100%;
 }
 
-nav a.active {
+#main-header nav a.active {
   color: var(--color-brand-accent) !important;
+}
+
+/* Admin routes use a focused workspace header instead of the storefront mega-nav. */
+body.admin-route #main-header nav {
+  display: none !important;
+}
+body.admin-route #main-header #search-input,
+body.admin-route #main-header #cart-icon-btn,
+body.admin-route #main-header #mobile-cart-btn,
+body.admin-route #main-header #mobile-menu-btn,
+body.admin-route #main-header #mobile-menu {
+  display: none !important;
+}
+body.admin-route #main-header > div > div > a:first-child::after {
+  content: "ADMIN";
+  display: inline-flex;
+  align-items: center;
+  margin-left: .65rem;
+  padding: .22rem .5rem;
+  border: 1px solid #dce5ff;
+  border-radius: 999px;
+  background: #edf2ff;
+  color: #3158b5;
+  font-size: .62rem;
+  font-weight: 750;
+  letter-spacing: .12em;
 }

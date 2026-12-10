@@ -28,6 +28,7 @@
 .admin-sidebar-brand p,
 .admin-eyebrow,
 .admin-panel-kicker { color: var(--admin-accent); }
+.admin-sidebar-brand h1,
 .admin-sidebar-brand h2 { color: var(--admin-ink); }
 .admin-sidebar-nav { display: grid; gap: .35rem; padding-top: 1rem; }
 .admin-sidebar-nav a {
@@ -141,3 +142,15 @@
 #product-modal form button[type="submit"] { border-radius: .7rem; background: #4268c9; font-weight: 650; }
 #product-modal form button[type="submit"]:hover { background: #3458b4; }
 #product-modal form button[type="button"] { border-radius: .7rem; border-color: #dce3ee; color: #59677e; }
+
+/* Grouped admin navigation with compact tablet behavior. */
+.admin-sidebar-group { margin: .9rem .65rem .2rem; color: #96a1b2; font-size: .62rem; font-weight: 800; letter-spacing: .14em; }
+.admin-sidebar-nav a { min-width: 0; line-height: 1.3; text-decoration: none; }
+@media (max-width: 1023px) {
+  .admin-sidebar-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-sidebar-group { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .admin-sidebar-nav { grid-template-columns: minmax(0, 1fr); }
+  .admin-sidebar-group { margin-top: .65rem; }
+}
