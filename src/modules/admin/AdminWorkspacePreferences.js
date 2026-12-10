@@ -23,7 +23,9 @@ applyCompactPreference(readCompactPreference());
 
 if (globalThis.MutationObserver && globalThis.document?.body) {
   const observer = new MutationObserver(() => {
+    if (!globalThis.document.querySelector("[data-admin-sidebar-toggle]")) return;
     applyCompactPreference(readCompactPreference());
+    observer.disconnect();
   });
   observer.observe(globalThis.document.body, { childList: true, subtree: true });
 }
