@@ -624,3 +624,86 @@
   justify-content: flex-end;
   margin-top: .75rem;
 }
+
+
+.support-view-modes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem;
+  border: 1px solid #e7ebf2;
+  border-radius: .8rem;
+  background: #f8f9fc;
+  padding: .25rem;
+}
+.support-view-modes button {
+  display: inline-flex;
+  min-height: 2.15rem;
+  align-items: center;
+  gap: .4rem;
+  border-radius: .6rem;
+  padding: .45rem .7rem;
+  color: #718096;
+  font-size: .74rem;
+  font-weight: 650;
+}
+.support-view-modes button.is-active {
+  background: #fff;
+  color: #3158b5;
+  box-shadow: 0 1px 4px rgb(25 40 70 / 9%);
+}
+.support-list-view {
+  overflow-x: auto;
+  border: 1px solid #e9edf3;
+  border-radius: .9rem;
+}
+.support-list-view table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+.support-list-view th {
+  background: #f8f9fc;
+  padding: .65rem .8rem;
+  color: #718096;
+  font-size: .68rem;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+.support-list-view td {
+  border-top: 1px solid #edf0f5;
+  padding: .7rem .8rem;
+  color: #526078;
+  vertical-align: middle;
+}
+.support-list-view td strong,
+.support-list-view td small { display: block; }
+.support-list-view td strong { color: #25334d; font-weight: 650; }
+.support-list-view td small { margin-top: .2rem; color: #8792a5; font-size: .7rem; }
+.support-list-ticket-link { color: #3158b5; font-weight: 700; white-space: nowrap; }
+.support-list-ticket-link:hover { text-decoration: underline; }
+.support-grouped-view { display: grid; gap: .85rem; }
+.support-grouped-section {
+  border: 1px solid #e9edf3;
+  border-radius: .9rem;
+  background: #fff;
+  padding: .85rem;
+}
+.support-grouped-section > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: .7rem;
+  color: #35445e;
+  font-size: .82rem;
+  font-weight: 700;
+}
+.support-grouped-section > header span {
+  border-radius: 999px;
+  background: #f0f3f8;
+  padding: .15rem .5rem;
+  color: #65728a;
+  font-size: .68rem;
+}
+.support-grouped-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: .55rem;
+}
