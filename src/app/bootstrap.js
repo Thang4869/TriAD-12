@@ -27,7 +27,6 @@ import { ProductsService } from "../modules/products/services/ProductsService.js
 import { ProductsRenderer } from "../modules/products/renderers/ProductsRenderer.js";
 import { authService } from "../modules/auth/AuthService.js";
 
-
 function getCurrentPage() {
   const pathname = window.location.pathname;
   const filename = pathname.split("/").pop();
@@ -46,6 +45,7 @@ function getCurrentPage() {
     "admin-products": "admin-products",
     "admin-management": "admin-management",
     "admin-support": "admin-support",
+    "admin-agents": "admin-agents",
     "order-history": "order-history",
     profile: "profile",
     "order-detail": "order-detail",
@@ -185,6 +185,12 @@ function getComponentsForPage(page, router) {
         filePath: `${root}pages/admin-support-content.html`,
       },
     ],
+    "admin-agents": [
+      {
+        elementId: "admin-agents-container",
+        filePath: `${root}pages/admin-agents-content.html`,
+      },
+    ],
     profile: [
       {
         elementId: "profile-content",
@@ -230,9 +236,9 @@ export async function bootstrap() {
 
     if (failed.length > 0) {
       throw new Error(
-        `Failed to load components: ${
-          failed.map(({ filePath }) => filePath).join(", ")
-        }`,
+        `Failed to load components: ${failed
+          .map(({ filePath }) => filePath)
+          .join(", ")}`,
       );
     }
 
@@ -241,7 +247,10 @@ export async function bootstrap() {
     }, 100);
 
     const container = new Container();
-    container.register("dialogAccessibilityService", new DialogAccessibilityService());
+    container.register(
+      "dialogAccessibilityService",
+      new DialogAccessibilityService(),
+    );
     container.register("eventBus", new EventBus());
     container.register("storage", new StorageService());
 
@@ -308,8 +317,14 @@ export async function bootstrap() {
       await new AdminProductController().init();
     }
     if (currentPage === "admin-support") {
-      const { AdminSupportController } = await import("../modules/support/AdminSupportController.js");
+      const { AdminSupportController } =
+        await import("../modules/support/AdminSupportController.js");
       await new AdminSupportController().init();
+    }
+    if (currentPage === "admin-agents") {
+      const { AdminSupportAgentController } =
+        await import("../modules/support/AdminSupportAgentController.js");
+      await new AdminSupportAgentController().init();
     }
     if (currentPage === "admin-management") {
       const { AdminManagementController } =
@@ -317,7 +332,8 @@ export async function bootstrap() {
       await new AdminManagementController().init();
     }
     if (currentPage === "support") {
-      const { SupportController } = await import("../modules/support/SupportController.js");
+      const { SupportController } =
+        await import("../modules/support/SupportController.js");
       new SupportController().init();
     }
     if (currentPage === "profile") {

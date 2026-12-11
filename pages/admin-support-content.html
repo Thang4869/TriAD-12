@@ -8,34 +8,56 @@
           TriAD Workspace
         </p>
         <h2 class="mt-1 text-xl font-bold">Quản trị hệ thống</h2>
-          <button type="button" data-admin-sidebar-toggle aria-label="Thu gọn thanh điều hướng" aria-pressed="false" title="Thu gọn thanh điều hướng" class="admin-sidebar-toggle"><i class="ph ph-sidebar-simple" aria-hidden="true"></i><span>Thu gọn</span></button>
+        <button
+          type="button"
+          data-admin-sidebar-toggle
+          aria-label="Thu gọn thanh điều hướng"
+          aria-pressed="false"
+          title="Thu gọn thanh điều hướng"
+          class="admin-sidebar-toggle"
+        >
+          <i class="ph ph-sidebar-simple" aria-hidden="true"></i
+          ><span>Thu gọn</span>
+        </button>
       </div>
-      <nav class="admin-sidebar-nav admin-worktree" aria-label="Điều hướng quản trị">
-        <a class="admin-worktree-home" href="./admin-dashboard.html" ><i class="ph ph-squares-four"></i><span>Tổng quan</span></a>
-        <details >
+      <nav
+        class="admin-sidebar-nav admin-worktree"
+        aria-label="Điều hướng quản trị"
+      >
+        <a class="admin-worktree-home" href="./admin-dashboard.html"
+          ><i class="ph ph-squares-four"></i><span>Tổng quan</span></a
+        >
+        <details>
           <summary><i class="ph ph-package"></i><span>Catalog</span></summary>
-          <a href="./admin-products.html" >Sản phẩm & kho</a>
+          <a href="./admin-products.html">Sản phẩm & kho</a>
         </details>
-        <details >
+        <details>
           <summary><i class="ph ph-users"></i><span>Identity</span></summary>
-          <a href="./admin-management.html#users" >Người dùng & tài khoản</a>
+          <a href="./admin-management.html#users">Người dùng & tài khoản</a>
         </details>
-        <details >
+        <details>
           <summary><i class="ph ph-receipt"></i><span>Commerce</span></summary>
           <a href="./admin-management.html#orders">Đơn hàng</a>
         </details>
-        <details >
+        <details>
           <summary><i class="ph ph-star"></i><span>Feedback</span></summary>
           <a href="./admin-management.html#reviews">Đánh giá</a>
         </details>
-        <details >
-          <summary><i class="ph ph-shield-check"></i><span>Audit</span></summary>
+        <details>
+          <summary>
+            <i class="ph ph-shield-check"></i><span>Audit</span>
+          </summary>
           <a href="./admin-management.html#audit-logs">Nhật ký hoạt động</a>
         </details>
         <details open>
-          <summary><i class="ph ph-headset"></i><span>Customer Care</span></summary>
+          <summary>
+            <i class="ph ph-headset"></i><span>Customer Care</span>
+          </summary>
           <a href="./admin-support.html" aria-current="page">Support Desk</a>
         </details>
+        <a id="admin-agent-nav-link" href="./admin-agents.html"
+          ><i class="ph ph-user-gear"></i><span>Quyền hỗ trợ viên</span></a
+        >
       </nav>
       <div class="admin-sidebar-note">
         Tiếp nhận, phân loại và xử lý tập trung mọi yêu cầu của khách hàng.
@@ -220,21 +242,56 @@
           </nav>
         </div>
 
-        <nav id="support-archive-views" class="support-archive-views" aria-label="Vòng đời phiếu hỗ trợ">
-          <button type="button" data-support-archive-view="active" aria-pressed="true" class="is-active">
+        <nav
+          id="support-archive-views"
+          class="support-archive-views"
+          aria-label="Vòng đời phiếu hỗ trợ"
+        >
+          <button
+            type="button"
+            data-support-archive-view="active"
+            aria-pressed="true"
+            class="is-active"
+          >
             <i class="ph ph-inbox" aria-hidden="true"></i> Đang hoạt động
           </button>
-          <button type="button" data-support-archive-view="archived" aria-pressed="false">
+          <button
+            type="button"
+            data-support-archive-view="archived"
+            aria-pressed="false"
+          >
             <i class="ph ph-archive-box" aria-hidden="true"></i> Kho lưu trữ
             <span id="support-kpi-archived">0</span>
           </button>
         </nav>
-        <p class="text-xs text-slate-400">Phiếu đã giải quyết sẽ tự động chuyển vào kho sau 30 ngày. Bạn có thể lưu trữ sớm hoặc khôi phục bất cứ lúc nào.</p>
+        <p class="text-xs text-slate-400">
+          Phiếu đã giải quyết sẽ tự động chuyển vào kho sau 30 ngày. Bạn có thể
+          lưu trữ sớm hoặc khôi phục bất cứ lúc nào.
+        </p>
 
-        <nav id="support-view-modes" class="support-view-modes" aria-label="Chế độ xem phiếu">
-          <button type="button" data-support-view="kanban" aria-pressed="true" class="is-active"><i class="ph ph-kanban"></i> Bảng</button>
-          <button type="button" data-support-view="list" aria-pressed="false"><i class="ph ph-list-bullets"></i> Danh sách</button>
-          <button type="button" data-support-view="grouped" aria-pressed="false"><i class="ph ph-squares-four"></i> Phân loại</button>
+        <nav
+          id="support-view-modes"
+          class="support-view-modes"
+          aria-label="Chế độ xem phiếu"
+        >
+          <button
+            type="button"
+            data-support-view="kanban"
+            aria-pressed="true"
+            class="is-active"
+          >
+            <i class="ph ph-kanban"></i> Bảng
+          </button>
+          <button type="button" data-support-view="list" aria-pressed="false">
+            <i class="ph ph-list-bullets"></i> Danh sách
+          </button>
+          <button
+            type="button"
+            data-support-view="grouped"
+            aria-pressed="false"
+          >
+            <i class="ph ph-squares-four"></i> Phân loại
+          </button>
         </nav>
         <div class="support-board-toolbar">
           <div>
@@ -293,46 +350,6 @@
           </section>
         </div>
       </section>
-
-      <details id="support-agent-management" class="admin-panel">
-        <summary class="cursor-pointer text-sm font-bold">
-          Quản lý quyền hỗ trợ viên
-          <span class="ml-2 text-xs font-normal text-slate-400"
-            >Chỉ dành cho Admin</span
-          >
-        </summary>
-        <p class="my-4 text-sm text-slate-500">
-          Cấp hoặc thu hồi quyền SUPPORT cho tài khoản nhân viên đang hoạt động.
-        </p>
-        <form
-          id="support-agent-access-form"
-          class="grid items-end gap-3 md:grid-cols-[1fr_.7fr_auto]"
-        >
-          <label class="grid gap-2 text-sm font-semibold text-slate-700"
-            >Email tài khoản nhân viên
-            <input
-              name="email"
-              type="email"
-              required
-              placeholder="staff@example.com"
-              class="w-full rounded-xl border px-4 py-3 text-sm font-normal"
-            />
-          </label>
-          <label class="grid gap-2 text-sm font-semibold text-slate-700"
-            >Thao tác
-            <select
-              name="enabled"
-              class="w-full rounded-xl border px-4 py-3 text-sm font-normal"
-            >
-              <option value="true">Cấp quyền hỗ trợ viên</option>
-              <option value="false">Thu hồi quyền hỗ trợ viên</option>
-            </select>
-          </label>
-          <button class="admin-button admin-button-primary" type="submit">
-            <i class="ph ph-user-gear"></i> Cập nhật quyền
-          </button>
-        </form>
-      </details>
     </main>
   </div>
 </section>

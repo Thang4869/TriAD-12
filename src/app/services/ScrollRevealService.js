@@ -6,6 +6,13 @@ export function initScrollReveal() {
   const prefersReducedMotion =
     window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
 
+  // Admin workspaces contain independently navigable operational sections.
+  // They must remain visible even when scroll-reveal observers are delayed or unavailable.
+  if (document.body.classList.contains("admin-route")) {
+    Logger.debug("Scroll Reveal skipped on Admin routes.");
+    return () => {};
+  }
+
   if (
     prefersReducedMotion ||
     typeof window.IntersectionObserver !== "function"
@@ -51,7 +58,7 @@ export function initScrollReveal() {
   };
 
   const hero = document.querySelector("#home");
-// Keep the hero visible immediately to avoid delaying Largest Contentful Paint.
+  // Keep the hero visible immediately to avoid delaying Largest Contentful Paint.
 
   const sections = document.querySelectorAll("section:not(#home)");
   sectionObserver = new IntersectionObserver(
@@ -63,7 +70,8 @@ export function initScrollReveal() {
     trackElement(section);
     section.style.opacity = "0";
     section.style.transform = "translateY(50px)";
-    section.style.transition = "opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), transform 0.8s cubic-bezier(0.4, 0, 0.2, 1)";
+    section.style.transition =
+      "opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), transform 0.8s cubic-bezier(0.4, 0, 0.2, 1)";
     section.style.transitionDelay = `${index * 0.1}s`;
     section.classList.add("scroll-reveal");
     sectionObserver.observe(section);
@@ -87,7 +95,8 @@ export function initScrollReveal() {
         card.classList.add("observed");
         card.style.opacity = "0";
         card.style.transform = "translateY(30px) scale(0.97)";
-        card.style.transition = "opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1), transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)";
+        card.style.transition =
+          "opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1), transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)";
         card.style.transitionDelay = `${(index % 6) * 80}ms`;
         cardObserver.observe(card);
       });
