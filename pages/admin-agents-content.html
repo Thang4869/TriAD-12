@@ -1,0 +1,91 @@
+<section class="admin-workspace-page min-h-screen">
+  <div
+    class="admin-workspace-layout mx-auto grid max-w-[1600px] gap-6 px-4 sm:px-6 lg:grid-cols-[250px_minmax(0,1fr)] lg:px-8"
+  >
+    <aside class="admin-sidebar h-fit lg:sticky lg:top-28">
+      <div class="admin-sidebar-brand">
+        <p
+          class="text-xs font-semibold uppercase tracking-[0.18em] text-brand-accent"
+        >
+          TriAD Workspace
+        </p>
+        <h1 class="mt-1 text-xl font-bold">Quản trị hệ thống</h1>
+      </div>
+      <nav class="admin-sidebar-nav" aria-label="Điều hướng quản trị">
+        <a href="./admin-dashboard.html"
+          ><i class="ph ph-squares-four"></i><span>Tổng quan</span></a
+        >
+        <a href="./admin-products.html"
+          ><i class="ph ph-package"></i><span>Sản phẩm & kho</span></a
+        >
+        <a href="./admin-management.html#users"
+          ><i class="ph ph-users"></i><span>Người dùng & tài khoản</span></a
+        >
+        <a href="./admin-management.html#orders"
+          ><i class="ph ph-receipt"></i><span>Đơn hàng</span></a
+        >
+        <a href="./admin-management.html#reviews"
+          ><i class="ph ph-star"></i><span>Đánh giá</span></a
+        >
+        <a href="./admin-management.html#audit-logs"
+          ><i class="ph ph-shield-check"></i><span>Nhật ký hoạt động</span></a
+        >
+        <a href="./admin-support.html"
+          ><i class="ph ph-headset"></i><span>Support Desk</span></a
+        >
+        <a href="./admin-agents.html" aria-current="page"
+          ><i class="ph ph-user-gear"></i><span>Quyền hỗ trợ viên</span></a
+        >
+      </nav>
+    </aside>
+    <main class="min-w-0 space-y-5">
+      <header class="admin-page-header">
+        <p class="admin-eyebrow text-xs font-bold uppercase tracking-[.16em]">
+          Identity & access
+        </p>
+        <h1 class="mt-1 text-3xl font-bold tracking-tight">
+          Quản lý quyền hỗ trợ viên
+        </h1>
+        <p class="mt-2 text-sm text-slate-500">
+          Cấp hoặc thu hồi quyền SUPPORT cho tài khoản nhân viên đang hoạt động.
+          Chỉ Admin được phép thực hiện.
+        </p>
+      </header>
+      <section class="admin-workspace-card space-y-4">
+        <form
+          id="support-agent-access-form"
+          class="grid items-end gap-3 md:grid-cols-[1fr_.7fr_auto]"
+        >
+          <label class="grid gap-2 text-sm font-semibold text-slate-700"
+            >Email tài khoản nhân viên
+            <input
+              name="email"
+              type="email"
+              required
+              maxlength="254"
+              autocomplete="email"
+              placeholder="staff@example.com"
+              class="w-full rounded-xl border px-4 py-3 text-sm font-normal"
+            />
+          </label>
+          <label class="grid gap-2 text-sm font-semibold text-slate-700"
+            >Thao tác
+            <select
+              name="enabled"
+              class="w-full rounded-xl border px-4 py-3 text-sm font-normal"
+            >
+              <option value="true">Cấp quyền hỗ trợ viên</option>
+              <option value="false">Thu hồi quyền hỗ trợ viên</option>
+            </select>
+          </label>
+          <button class="admin-button admin-button-primary" type="submit">
+            <i class="ph ph-user-gear"></i> Cập nhật quyền
+          </button>
+        </form>
+        <p class="text-xs text-slate-500">
+          Mọi thay đổi quyền được ghi vào Admin Audit Log.
+        </p>
+      </section>
+    </main>
+  </div>
+</section>

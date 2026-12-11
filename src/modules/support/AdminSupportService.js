@@ -40,6 +40,10 @@ export class AdminSupportService {
     return this.api.patch(`/admin/support/${id}/archive`, {});
   }
 
+  archiveCompleted() {
+    return this.api.patch("/admin/support/archive-completed", {});
+  }
+
   restoreArchived(id) {
     return this.api.patch(`/admin/support/${id}/restore-archive`, {});
   }

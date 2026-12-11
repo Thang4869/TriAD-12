@@ -117,6 +117,7 @@ export default defineConfig({
           "pages/admin-management.html",
         ),
         adminSupport: resolve(import.meta.dirname, "pages/admin-support.html"),
+        adminAgents: resolve(import.meta.dirname, "pages/admin-agents.html"),
         orderHistory: resolve(import.meta.dirname, "pages/order-history.html"),
         orderDetail: resolve(import.meta.dirname, "pages/order-detail.html"),
         profile: resolve(import.meta.dirname, "pages/profile.html"),

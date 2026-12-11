@@ -37,6 +37,7 @@ const createService = () => ({
   updateStatus: vi.fn().mockResolvedValue({ status: "IN_PROGRESS" }),
   restoreAccount: vi.fn().mockResolvedValue({}),
   archive: vi.fn().mockResolvedValue({}),
+  archiveCompleted: vi.fn().mockResolvedValue({ archivedCount: 4 }),
   restoreArchived: vi.fn().mockResolvedValue({}),
   setAgentAccess: vi.fn().mockResolvedValue({}),
 });
@@ -155,14 +156,26 @@ describe("AdminSupportController production ticket workspace", () => {
 
     document.querySelector('[data-support-view="list"]').click();
     await vi.waitFor(() => {
-      expect(document.getElementById("support-desk-list").querySelector(".support-list-view")).not.toBeNull();
+      expect(
+        document
+          .getElementById("support-desk-list")
+          .querySelector(".support-list-view"),
+      ).not.toBeNull();
     });
     expect(window.localStorage.getItem("triad_support_view")).toBe("list");
-    expect(document.querySelector('[data-support-view="list"]').getAttribute("aria-pressed")).toBe("true");
+    expect(
+      document
+        .querySelector('[data-support-view="list"]')
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
 
     document.querySelector('[data-support-view="grouped"]').click();
     await vi.waitFor(() => {
-      expect(document.getElementById("support-desk-list").querySelector(".support-grouped-view")).not.toBeNull();
+      expect(
+        document
+          .getElementById("support-desk-list")
+          .querySelector(".support-grouped-view"),
+      ).not.toBeNull();
     });
   });
 
@@ -181,7 +194,9 @@ describe("AdminSupportController production ticket workspace", () => {
       });
     });
     expect(
-      document.querySelector('[data-support-archive-view="archived"]').getAttribute("aria-pressed"),
+      document
+        .querySelector('[data-support-archive-view="archived"]')
+        .getAttribute("aria-pressed"),
     ).toBe("true");
   });
 
@@ -198,6 +213,20 @@ describe("AdminSupportController production ticket workspace", () => {
     expect(window.toast.success).toHaveBeenCalledWith(
       "Đã lưu trữ",
       expect.any(String),
+    );
+  });
+
+  it("archives every completed ticket through the dedicated bulk endpoint", async () => {
+    window.confirm = vi.fn().mockReturnValue(true);
+    const controller = new AdminSupportController(service);
+    await controller.init();
+    await controller.archiveCompletedTickets();
+
+    expect(service.archiveCompleted).toHaveBeenCalledOnce();
+    expect(service.list).toHaveBeenCalledTimes(2);
+    expect(window.toast.success).toHaveBeenCalledWith(
+      "Đã lưu trữ phiếu hoàn tất",
+      "Đã lưu trữ 4 phiếu.",
     );
   });
 
@@ -248,6 +277,14 @@ describe("AdminSupportController production ticket workspace", () => {
         "ticket-1",
         "IN_PROGRESS",
       ),
+    );
+    expect(service.list).toHaveBeenCalledOnce();
+    await vi.waitFor(() =>
+      expect(
+        board.querySelector(
+          '[data-status-lane="IN_PROGRESS"] [data-ticket-id="ticket-1"]',
+        ),
+      ).not.toBeNull(),
     );
   });
   it("shows account-recovery identity fields and warns staff not to collect passwords", async () => {
@@ -336,7 +373,6 @@ describe("AdminSupportController production ticket workspace", () => {
     );
   });
 
-
   it("restores the captured ticket and refreshes it as RESOLVED after API success", async () => {
     const approvedTicket = { ...ticket, status: "APPROVED" };
     const resolvedTicket = { ...ticket, status: "RESOLVED" };
@@ -360,7 +396,9 @@ describe("AdminSupportController production ticket workspace", () => {
     expect(service.list).toHaveBeenCalled();
     expect(service.summary).toHaveBeenCalled();
     expect(service.get).toHaveBeenLastCalledWith(ticket.id);
-    expect(document.getElementById("support-ticket-status").value).toBe("RESOLVED");
+    expect(document.getElementById("support-ticket-status").value).toBe(
+      "RESOLVED",
+    );
     expect(window.toast.success).toHaveBeenCalledOnce();
     expect(window.toast.error).not.toHaveBeenCalled();
   });
