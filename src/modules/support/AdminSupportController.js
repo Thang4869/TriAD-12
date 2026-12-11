@@ -670,19 +670,25 @@ export class AdminSupportController {
 
   async reply(event) {
     event.preventDefault();
+    const ticketId = this.selectedId;
     const form = event.target;
     const data = new FormData(form);
     const isInternal = data.get("replyMode") === "internal";
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
 
+    if (!ticketId) {
+      button.disabled = false;
+      return;
+    }
+
     try {
       const result = await this.service.reply(
-        this.selectedId,
+        ticketId,
         String(data.get("body") || ""),
         isInternal,
       );
-      await this.open(this.selectedId);
+      if (this.selectedId === ticketId) await this.open(ticketId);
       if (isInternal) {
         window.toast?.success(
           "Đã lưu ghi chú",
