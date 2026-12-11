@@ -326,6 +326,39 @@ describe("AdminSupportController production ticket workspace", () => {
     );
   });
 
+  it("keeps a reply bound to its original ticket when staff switches tickets", async () => {
+    let resolveReply;
+    service.reply.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveReply = resolve;
+        }),
+    );
+    const controller = new AdminSupportController(service);
+    await controller.init();
+    await controller.open(ticket.id);
+    const reopenTicket = vi.spyOn(controller, "open");
+
+    const form = document.getElementById("support-staff-reply");
+    form.elements.namedItem("body").value = "Reply for the original ticket.";
+    form.dispatchEvent(
+      new Event("submit", { bubbles: true, cancelable: true }),
+    );
+    await vi.waitFor(() => expect(service.reply).toHaveBeenCalledOnce());
+
+    controller.selectedId = "ticket-2";
+    resolveReply({ emailSent: true });
+    await vi.waitFor(() => expect(window.toast.success).toHaveBeenCalledOnce());
+
+    expect(service.reply).toHaveBeenCalledWith(
+      ticket.id,
+      "Reply for the original ticket.",
+      false,
+    );
+    expect(reopenTicket).not.toHaveBeenCalled();
+    expect(controller.selectedId).toBe("ticket-2");
+  });
+
   it("stores an internal note without sending a customer email", async () => {
     const controller = new AdminSupportController(service);
     await controller.init();
