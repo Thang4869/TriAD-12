@@ -112,6 +112,82 @@ describe("AdminSupportController production ticket workspace", () => {
     );
   });
 
+  it("ignores stale ticket detail responses when a newer ticket opens", async () => {
+    const requests = new Map();
+    service.get.mockImplementation(
+      (id) =>
+        new Promise((resolve, reject) => {
+          requests.set(id, { resolve, reject });
+        }),
+    );
+    const controller = new AdminSupportController(service);
+
+    const openingA = controller.open("ticket-a");
+    const openingB = controller.open("ticket-b");
+    const ticketB = { ...ticket, id: "ticket-b", subject: "Ticket B" };
+    const ticketA = { ...ticket, id: "ticket-a", subject: "Ticket A" };
+
+    requests.get("ticket-b").resolve(ticketB);
+    await openingB;
+    requests.get("ticket-a").resolve(ticketA);
+    await openingA;
+
+    const detail = document.getElementById("support-desk-detail");
+    expect(controller.selectedId).toBe("ticket-b");
+    expect(detail.textContent).toContain("Ticket B");
+    expect(detail.textContent).not.toContain("Ticket A");
+  });
+
+  it("ignores a stale ticket detail failure after a newer ticket opens", async () => {
+    const requests = new Map();
+    service.get.mockImplementation(
+      (id) =>
+        new Promise((resolve, reject) => {
+          requests.set(id, { resolve, reject });
+        }),
+    );
+    const controller = new AdminSupportController(service);
+
+    const openingA = controller.open("ticket-a");
+    const openingB = controller.open("ticket-b");
+    requests.get("ticket-b").resolve({
+      ...ticket,
+      id: "ticket-b",
+      subject: "Ticket B",
+    });
+    await openingB;
+    requests.get("ticket-a").reject(new Error("Stale request failed"));
+    await openingA;
+
+    const detail = document.getElementById("support-desk-detail");
+    expect(controller.selectedId).toBe("ticket-b");
+    expect(detail.textContent).toContain("Ticket B");
+    expect(detail.textContent).not.toContain("Stale request failed");
+    expect(detail.querySelector(".support-error-state")).toBeNull();
+  });
+
+  it("does not restore ticket details after the selection is cleared", async () => {
+    let resolveTicket;
+    service.get.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveTicket = resolve;
+        }),
+    );
+    const controller = new AdminSupportController(service);
+
+    const opening = controller.open(ticket.id);
+    controller.clearSelection();
+    resolveTicket(ticket);
+    await opening;
+
+    const detail = document.getElementById("support-desk-detail");
+    expect(controller.selectedId).toBeNull();
+    expect(detail.querySelector(".support-empty-state")).not.toBeNull();
+    expect(detail.textContent).toContain("Chọn một phiếu yêu cầu");
+    expect(detail.textContent).not.toContain(ticket.subject);
+  });
+
   it("filters the queue by request category without mixing other ticket types", async () => {
     const controller = new AdminSupportController(service);
     await controller.init();

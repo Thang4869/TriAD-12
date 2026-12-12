@@ -77,6 +77,7 @@ export class AdminSupportController {
       ? savedView
       : "kanban";
     this.loadSequence = 0;
+    this.detailRequestSequence = 0;
     this.searchTimer = null;
     this.isAdmin = authService.getCurrentUser()?.role === "ADMIN";
   }
@@ -305,6 +306,7 @@ export class AdminSupportController {
   }
 
   clearSelection() {
+    this.detailRequestSequence += 1;
     this.selectedId = null;
     const detail = document.getElementById("support-desk-detail");
     if (!detail) return;
@@ -565,6 +567,7 @@ export class AdminSupportController {
   }
 
   async open(id) {
+    const sequence = ++this.detailRequestSequence;
     this.selectedId = id;
     const root = document.getElementById("support-desk-detail");
     root.innerHTML =
@@ -577,6 +580,8 @@ export class AdminSupportController {
 
     try {
       const ticket = await this.service.get(id);
+      if (sequence !== this.detailRequestSequence) return;
+
       const availableStatuses = this.isAdmin
         ? STATUS_OPTIONS
         : STATUS_OPTIONS.filter(
@@ -659,6 +664,7 @@ export class AdminSupportController {
           }
         </div>`;
     } catch (error) {
+      if (sequence !== this.detailRequestSequence) return;
       root.innerHTML = `
         <div class="support-error-state">
           <i class="ph ph-warning-circle"></i>
