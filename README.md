@@ -41,7 +41,7 @@ The availability of protected features depends on the configured backend and the
 | Application code | JavaScript ES modules |
 | Unit and integration tests | Vitest 5, Testing Library, jsdom |
 | Browser tests | Playwright 1.62 |
-| Code quality | ESLint, Prettier |
+| Code quality | Prettier |
 | Hosting | GitHub Pages demo, Vercel staging |
 | API | Separate TriAD Backend on Render staging |
 
