@@ -39,7 +39,6 @@ jobs:
         run: npm ci
 
       - name: Audit complete dependency tree
-        id: audit
         shell: bash
         run: |
           mkdir -p artifacts/security
@@ -47,7 +46,7 @@ jobs:
           npm audit --json > artifacts/security/npm-audit.json
           audit_exit_code=$?
           set -e
-          echo "audit_exit_code=$audit_exit_code" >> "$GITHUB_OUTPUT"
+          echo "npm audit exit code: $audit_exit_code"
 
       - name: Report vulnerability details
         if: always()
@@ -73,7 +72,12 @@ jobs:
             process.exit(1);
           }
 
-          const counts = report.metadata?.vulnerabilities ?? {};
+          const counts = report.metadata?.vulnerabilities;
+          if (!counts || !Number.isInteger(counts.total)) {
+            console.error('npm audit report is missing valid vulnerability totals.');
+            process.exit(1);
+          }
+
           console.log('Vulnerability totals:', JSON.stringify(counts));
           for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
             console.log(JSON.stringify({
@@ -88,14 +92,12 @@ jobs:
                     title: entry.title,
                     url: entry.url,
                     range: entry.range,
-                    vulnerableVersions: entry.range ?? entry.vulnerable_versions,
                   }),
             }));
           }
 
-          const total = Object.values(counts).reduce((sum, value) => sum + Number(value || 0), 0);
-          if (total > 0) {
-            console.error(`npm audit found ${total} vulnerable package entries. Resolve them before merge.`);
+          if (counts.total > 0) {
+            console.error(`npm audit found ${counts.total} vulnerable package entries. Resolve them before merge.`);
             process.exit(1);
           }
           console.log('npm audit: no known vulnerabilities.');
