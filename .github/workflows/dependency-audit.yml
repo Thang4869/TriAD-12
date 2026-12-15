@@ -35,79 +35,107 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Install locked dependencies
-        run: npm ci
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
 
-      - name: Audit complete dependency tree
+      - name: Audit production dependency graph
+        id: production
         shell: bash
         run: |
           mkdir -p artifacts/security
           set +e
-          npm audit --json > artifacts/security/npm-audit.json
+          npm audit --omit=dev --json > artifacts/security/npm-audit-production.json
           audit_exit_code=$?
           set -e
-          echo "npm audit exit code: $audit_exit_code"
+          echo "npm audit --omit=dev exit code: $audit_exit_code"
 
-      - name: Report vulnerability details
+      - name: Audit complete dependency graph
+        id: full
+        shell: bash
+        run: |
+          set +e
+          npm audit --json > artifacts/security/npm-audit-all.json
+          audit_exit_code=$?
+          set -e
+          echo "npm audit full graph exit code: $audit_exit_code"
+
+      - name: Report and enforce audit results
         if: always()
         run: |
           node --input-type=commonjs <<'NODE'
           const fs = require('node:fs');
-          const path = 'artifacts/security/npm-audit.json';
-          if (!fs.existsSync(path)) {
-            console.error('npm audit did not produce a JSON report.');
-            process.exit(1);
+
+          const reports = [
+            ['production', 'artifacts/security/npm-audit-production.json'],
+            ['all dependencies', 'artifacts/security/npm-audit-all.json'],
+          ];
+
+          let failed = false;
+          for (const [label, path] of reports) {
+            if (!fs.existsSync(path)) {
+              console.error(`Missing npm audit report for ${label}.`);
+              failed = true;
+              continue;
+            }
+
+            let report;
+            try {
+              report = JSON.parse(fs.readFileSync(path, 'utf8'));
+            } catch (error) {
+              console.error(`Invalid npm audit JSON for ${label}:`, error.message);
+              failed = true;
+              continue;
+            }
+
+            if (report.error) {
+              console.error(`npm audit registry error for ${label}:`, JSON.stringify(report.error));
+              failed = true;
+              continue;
+            }
+
+            const counts = report.metadata?.vulnerabilities;
+            if (!counts || !Number.isInteger(counts.total)) {
+              console.error(`Missing or invalid vulnerability totals for ${label}.`);
+              failed = true;
+              continue;
+            }
+
+            console.log(`${label} vulnerability totals:`, JSON.stringify(counts));
+            for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+              console.log(JSON.stringify({
+                graph: label,
+                name,
+                severity: item.severity,
+                range: item.range,
+                fixAvailable: item.fixAvailable,
+                nodes: item.nodes,
+                via: (item.via ?? []).map((entry) => typeof entry === 'string'
+                  ? entry
+                  : {
+                      title: entry.title,
+                      url: entry.url,
+                      range: entry.range,
+                    }),
+              }));
+            }
+
+            if (counts.total > 0) {
+              console.error(`npm audit found ${counts.total} vulnerable package entries in ${label}.`);
+              failed = true;
+            }
           }
 
-          let report;
-          try {
-            report = JSON.parse(fs.readFileSync(path, 'utf8'));
-          } catch (error) {
-            console.error('Unable to parse npm audit JSON:', error.message);
+          if (failed) {
             process.exit(1);
           }
-
-          if (report.error) {
-            console.error('npm audit registry error:', JSON.stringify(report.error));
-            process.exit(1);
-          }
-
-          const counts = report.metadata?.vulnerabilities;
-          if (!counts || !Number.isInteger(counts.total)) {
-            console.error('npm audit report is missing valid vulnerability totals.');
-            process.exit(1);
-          }
-
-          console.log('Vulnerability totals:', JSON.stringify(counts));
-          for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
-            console.log(JSON.stringify({
-              name,
-              severity: item.severity,
-              range: item.range,
-              fixAvailable: item.fixAvailable,
-              nodes: item.nodes,
-              via: (item.via ?? []).map((entry) => typeof entry === 'string'
-                ? entry
-                : {
-                    title: entry.title,
-                    url: entry.url,
-                    range: entry.range,
-                  }),
-            }));
-          }
-
-          if (counts.total > 0) {
-            console.error(`npm audit found ${counts.total} vulnerable package entries. Resolve them before merge.`);
-            process.exit(1);
-          }
-          console.log('npm audit: no known vulnerabilities.');
+          console.log('npm audit: production and complete dependency graphs are clean.');
           NODE
 
-      - name: Upload machine-readable audit report
+      - name: Upload machine-readable audit reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: npm-audit-report
-          path: artifacts/security/npm-audit.json
-          retention-days: 14
+          name: npm-audit-reports
+          path: artifacts/security/npm-audit-*.json
+          retention-days: 30
           if-no-files-found: error
