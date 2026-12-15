@@ -38,10 +38,15 @@ export class AuthService {
 
   _persistUser(user) {
     this.currentUser = user;
-    if (user) {
-      sessionStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
-    } else {
-      sessionStorage.removeItem(CURRENT_USER_KEY);
+
+    try {
+      if (user) {
+        sessionStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
+      } else {
+        sessionStorage.removeItem(CURRENT_USER_KEY);
+      }
+    } catch {
+      // sessionStorage is a best-effort UI cache, not an authentication mechanism.
     }
   }
 

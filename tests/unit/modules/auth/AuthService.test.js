@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthService } from "../../../../src/modules/auth/AuthService.js";
+import { eventBus } from "../../../../src/core/services/EventBus.js";
+import { EVENTS } from "../../../../src/shared/constants/Events.js";
 import { ApiError } from "../../../../src/shared/services/api.service.js";
 import {
   clearCsrfToken,
@@ -26,6 +28,10 @@ describe("AuthService", () => {
     service = new AuthService(api);
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("stores CSRF token after successful login", async () => {
     api.post.mockResolvedValue({
       user: {
@@ -43,6 +49,50 @@ describe("AuthService", () => {
     });
     expect(getCsrfToken()).toBe("login-csrf-token");
     expect(result.user.id).toBe("user-1");
+  });
+
+  it("keeps login state in memory when session storage writes fail", async () => {
+    const user = { id: "storage-user", email: "storage@example.com" };
+    api.post.mockResolvedValue({ user, csrfToken: "storage-csrf-token" });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Storage access denied", "SecurityError");
+    });
+
+    await expect(service.login(user.email, "password")).resolves.toEqual({
+      user,
+    });
+
+    expect(service.getCurrentUser()).toEqual(user);
+    expect(service.isAuthenticated).toBe(true);
+  });
+
+  it("emits AUTH_LOGIN when session storage writes fail", async () => {
+    const user = { id: "event-user", email: "event@example.com" };
+    api.post.mockResolvedValue({ user, csrfToken: "event-csrf-token" });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Storage access denied", "SecurityError");
+    });
+    const emitSpy = vi.spyOn(eventBus, "emit");
+
+    await service.login(user.email, "password");
+
+    expect(emitSpy).toHaveBeenCalledWith(EVENTS.AUTH_LOGIN, { user });
+  });
+
+  it("completes logout and emits AUTH_LOGOUT when session storage removal fails", async () => {
+    const user = { id: "logout-user", email: "logout@example.com" };
+    service._persistUser(user);
+    api.post.mockResolvedValue({});
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+      throw new DOMException("Storage access denied", "SecurityError");
+    });
+    const emitSpy = vi.spyOn(eventBus, "emit");
+
+    await expect(service.logout()).resolves.toBeUndefined();
+
+    expect(service.getCurrentUser()).toBeNull();
+    expect(service.isAuthenticated).toBe(false);
+    expect(emitSpy).toHaveBeenCalledWith(EVENTS.AUTH_LOGOUT);
   });
 
   it("persists the authenticated user and CSRF token after email verification", async () => {
