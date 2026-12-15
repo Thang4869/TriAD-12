@@ -1,0 +1,65 @@
+name: Temporary npm Audit Remediation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "package-lock.json"
+      - ".github/workflows/remediate-npm-audit.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  compatible-lockfile-fix:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install current locked dependencies
+        run: npm ci
+
+      - name: Apply compatible fixes only (no force)
+        shell: bash
+        run: |
+          set +e
+          npm audit fix --package-lock-only
+          fix_exit_code=$?
+          set -e
+          echo "npm audit fix exit code: $fix_exit_code"
+          if git diff --quiet -- package-lock.json; then
+            echo "No compatible lockfile changes were produced."
+            if (( fix_exit_code != 0 )); then
+              exit "$fix_exit_code"
+            fi
+            exit 0
+          fi
+
+      - name: Commit lockfile remediation to this PR branch only
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        shell: bash
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "No lockfile update to commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "fix(deps): apply compatible npm audit updates"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push origin "HEAD:${HEAD_REF}"
