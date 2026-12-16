@@ -24,6 +24,7 @@ const CURRENT_USER_KEY = "triad_current_user";
 export class AuthService {
   constructor(api = apiService) {
     this.api = api;
+    this.storageReadFailed = false;
     this.currentUser = this._loadPersistedUser();
   }
 
@@ -32,6 +33,7 @@ export class AuthService {
       const raw = sessionStorage.getItem(CURRENT_USER_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch {
+      this.storageReadFailed = true;
       return null;
     }
   }
@@ -208,6 +210,11 @@ export class AuthService {
   async restoreCsrfToken() {
     if (!this.isAuthenticated) {
       clearCsrfToken();
+
+      const hasRecoverableCookieSession =
+        this.storageReadFailed ||
+        Boolean(readSameOriginCsrfCookie(this.api.baseURL));
+      if (!hasRecoverableCookieSession) return;
 
       try {
         const result = await this.api.get("/auth/csrf");
