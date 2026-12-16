@@ -70,6 +70,26 @@ describe("AuthService cookie-backed session recovery", () => {
     expect(emitSpy).toHaveBeenCalledExactlyOnceWith(EVENTS.AUTH_LOGIN, { user });
   });
 
+  it("refreshes an expired cookie session when the user cache is unavailable", async () => {
+    const user = { id: "expired-cookie-user", email: "refresh@example.com" };
+    document.cookie = `csrfToken=${"a".repeat(64)}; Path=/`;
+    api.get.mockRejectedValue(new ApiError("Access token expired", 401));
+    api.post.mockResolvedValue({
+      user,
+      csrfToken: "rotated-refresh-csrf-token",
+    });
+    const service = new AuthService(api);
+    const emitSpy = vi.spyOn(eventBus, "emit");
+
+    await service.restoreCsrfToken();
+
+    expect(api.post).toHaveBeenCalledExactlyOnceWith("/auth/refresh", {});
+    expect(service.getCurrentUser()).toEqual(user);
+    expect(service.isAuthenticated).toBe(true);
+    expect(getCsrfToken()).toBe("rotated-refresh-csrf-token");
+    expect(emitSpy).toHaveBeenCalledExactlyOnceWith(EVENTS.AUTH_LOGIN, { user });
+  });
+
   it("stays anonymous when the backend confirms there is no cookie session", async () => {
     api.get.mockRejectedValue(new ApiError("No active session", 401));
     const service = new AuthService(api);
