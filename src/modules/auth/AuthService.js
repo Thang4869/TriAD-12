@@ -1,4 +1,4 @@
-import { apiService } from "../../shared/services/api.service.js";
+import { ApiError, apiService } from "../../shared/services/api.service.js";
 import {
   setCsrfToken,
   clearCsrfToken,
@@ -208,6 +208,19 @@ export class AuthService {
   async restoreCsrfToken() {
     if (!this.isAuthenticated) {
       clearCsrfToken();
+
+      try {
+        const result = await this.api.get("/auth/csrf");
+        if (!result?.user?.id || !result?.csrfToken) return;
+
+        setCsrfToken(result.csrfToken);
+        this._persistUser(result.user);
+        eventBus.emit(EVENTS.AUTH_LOGIN, { user: result.user });
+      } catch {
+        // A missing/expired cookie session or a temporary API outage must not
+        // be treated as a confirmed logout when no UI cache is available.
+        clearCsrfToken();
+      }
       return;
     }
 
