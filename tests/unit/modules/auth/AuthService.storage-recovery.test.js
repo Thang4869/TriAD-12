@@ -91,6 +91,9 @@ describe("AuthService cookie-backed session recovery", () => {
   });
 
   it("stays anonymous when the backend confirms there is no cookie session", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("Storage access denied", "SecurityError");
+    });
     api.get.mockRejectedValue(new ApiError("No active session", 401));
     const service = new AuthService(api);
     const emitSpy = vi.spyOn(eventBus, "emit");
