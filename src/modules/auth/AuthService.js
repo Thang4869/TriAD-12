@@ -1,4 +1,4 @@
-import { apiService } from "../../shared/services/api.service.js";
+import { ApiError, apiService } from "../../shared/services/api.service.js";
 import {
   setCsrfToken,
   clearCsrfToken,
@@ -24,6 +24,7 @@ const CURRENT_USER_KEY = "triad_current_user";
 export class AuthService {
   constructor(api = apiService) {
     this.api = api;
+    this.storageReadFailed = false;
     this.currentUser = this._loadPersistedUser();
   }
 
@@ -32,6 +33,7 @@ export class AuthService {
       const raw = sessionStorage.getItem(CURRENT_USER_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch {
+      this.storageReadFailed = true;
       return null;
     }
   }
@@ -208,6 +210,40 @@ export class AuthService {
   async restoreCsrfToken() {
     if (!this.isAuthenticated) {
       clearCsrfToken();
+
+      const hasRecoverableCookieSession =
+        this.storageReadFailed ||
+        Boolean(readSameOriginCsrfCookie(this.api.baseURL));
+      if (!hasRecoverableCookieSession) return;
+
+      try {
+        const result = await this.api.get("/auth/csrf");
+        if (!result?.user?.id || !result?.csrfToken) return;
+
+        setCsrfToken(result.csrfToken);
+        this._persistUser(result.user);
+        eventBus.emit(EVENTS.AUTH_LOGIN, { user: result.user });
+      } catch (error) {
+        clearCsrfToken();
+
+        if (error.status === 401) {
+          const token = readSameOriginCsrfCookie(this.api.baseURL);
+          if (token) {
+            setCsrfToken(token);
+            try {
+              const user = await this.refresh();
+              if (user?.id) {
+                eventBus.emit(EVENTS.AUTH_LOGIN, { user });
+              }
+            } catch {
+              clearCsrfToken();
+            }
+          }
+        }
+
+        // A missing/expired cookie session or a temporary API outage must not
+        // emit a logout event when no UI cache is available.
+      }
       return;
     }
 
