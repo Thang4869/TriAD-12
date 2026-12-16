@@ -223,10 +223,26 @@ export class AuthService {
         setCsrfToken(result.csrfToken);
         this._persistUser(result.user);
         eventBus.emit(EVENTS.AUTH_LOGIN, { user: result.user });
-      } catch {
-        // A missing/expired cookie session or a temporary API outage must not
-        // be treated as a confirmed logout when no UI cache is available.
+      } catch (error) {
         clearCsrfToken();
+
+        if (error.status === 401) {
+          const token = readSameOriginCsrfCookie(this.api.baseURL);
+          if (token) {
+            setCsrfToken(token);
+            try {
+              const user = await this.refresh();
+              if (user?.id) {
+                eventBus.emit(EVENTS.AUTH_LOGIN, { user });
+              }
+            } catch {
+              clearCsrfToken();
+            }
+          }
+        }
+
+        // A missing/expired cookie session or a temporary API outage must not
+        // emit a logout event when no UI cache is available.
       }
       return;
     }
