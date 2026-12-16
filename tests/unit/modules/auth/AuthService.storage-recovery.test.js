@@ -46,6 +46,7 @@ describe("AuthService cookie-backed session recovery", () => {
   it("recovers the backend session after a login cache write fails and the page reloads", async () => {
     const user = { id: "reload-user", email: "reload@example.com" };
     api.post.mockResolvedValue({ user, csrfToken: "login-csrf-token" });
+    document.cookie = `csrfToken=${"a".repeat(64)}; Path=/`;
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("Storage access denied", "SecurityError");
     });
