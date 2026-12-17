@@ -7,7 +7,7 @@ export function parsePort(value, environmentVariable, defaultPort = 3000) {
       ? String(defaultPort)
       : String(value);
 
-  if (!/^\\d+$/.test(candidate)) {
+  if (!/^\d+$/.test(candidate)) {
     throw new Error(
       `${environmentVariable} must be an integer TCP port between ${MIN_PORT} and ${MAX_PORT}; received "${candidate}".`,
     );
