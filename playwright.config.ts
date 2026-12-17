@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
+import { parsePort } from "./scripts/config/parse-port.mjs";
 
-const e2ePort = Number(process.env.E2E_PORT || 3000);
+const e2ePort = parsePort(process.env.E2E_PORT, "E2E_PORT");
 
 export default defineConfig({
   testDir: "./tests/e2e",
