@@ -1,6 +1,10 @@
 import { defineConfig } from "@playwright/test";
+import { parsePort } from "./scripts/config/parse-port.mjs";
 
-const frontendPort = Number(process.env.FULLSTACK_E2E_PORT || 3000);
+const frontendPort = parsePort(
+  process.env.FULLSTACK_E2E_PORT,
+  "FULLSTACK_E2E_PORT",
+);
 
 export default defineConfig({
   testDir: "./tests/fullstack",
