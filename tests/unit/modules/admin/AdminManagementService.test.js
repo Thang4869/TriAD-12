@@ -32,12 +32,13 @@ describe("AdminManagementService", () => {
   it("loads paginated admin reviews and deletes a selected review", () => {
     const { service, api } = createService();
     service.getReviews(3, 15);
-    service.deleteReview("review-1");
+    const prismaReviewId = "cmj5h5b0s0000v7s0m4c0d0e1";
+    service.deleteReview(prismaReviewId);
     expect(api.get).toHaveBeenCalledWith("/reviews/admin/all", {
       page: 3,
       limit: 15,
     });
-    expect(api.delete).toHaveBeenCalledWith("/reviews/review-1");
+    expect(api.delete).toHaveBeenCalledWith(`/reviews/${prismaReviewId}`);
   });
 
   it("loads, filters and manages user accounts through admin endpoints", () => {
