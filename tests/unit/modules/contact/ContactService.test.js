@@ -224,10 +224,14 @@ describe("ContactService", () => {
           "https://mail.google.com/mail/?view=cm&fs=1&to=TriAD%40shop.vn&su=Test%20Subject&body=Name%3A%20John%20Doe%0AEmail%3A%20john%40example.com%0A%0AMessage%3A%0AHello%20world",
         ),
         "_blank",
+        "noopener,noreferrer",
       );
       expect(LoggerMock.debug).toHaveBeenCalledWith(
-        "Opening Gmail Web with:",
+        "Opening Gmail Web contact composer.",
+      );
+      expect(LoggerMock.debug).not.toHaveBeenCalledWith(
         expect.any(String),
+        expect.stringContaining("john@example.com"),
       );
       expect(showStatusSpy).toHaveBeenCalledWith(
         "Opening Gmail... Please check your browser.",
