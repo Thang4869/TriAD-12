@@ -217,15 +217,20 @@ The first diagnostic runner version summed every layout-shift entry; that aggreg
 
 Artifact: `artifacts/performance/synthetic-traffic/synthetic-2026-12-05T21-24-32-967Z.json` (local, intentionally not committed). The result must not be compared directly with CrUX or interpreted as real-user CWV.
 
-### Issue #92 — remaining acceptance work
+### Issue #92 — final engineering disposition (status reconciled 21 December 2026)
 
-- Bundle size and automated gzip budgets: measured locally and implemented in the working tree; CI enforcement is pending merge.
-- Responsive image delivery and homepage lab measurements: previously measured with three-run medians and documented above.
-- Synthetic browser traffic: implemented and tested locally; a workflow is prepared but not active in GitHub Actions until merged.
-- Product listing CLS: reserving one viewport for `#products-container` reduced the footer shift. The latest 500-product run measured CLS 0.0007 desktop / 0.0036 mobile; the live staging API currently has only three fixture products, so real-catalog behavior remains unproven.
-- INP: a **synthetic Event Timing estimate** is measured in the runner (latest p75 88 ms). Field INP remains **not measured** because CrUX has no eligible records; do not treat the lab estimate as field CWV.
-- Static asset cache behavior: deployed and verified on Vercel staging (details below). Cart/checkout UI action timings are now captured using mocked APIs; real backend traces, service latency and load behavior remain **not measured**.
-- CrUX field metrics: **no eligible record** for PHONE or DESKTOP as of the last query. This is expected for a low-traffic portfolio demo.
+The engineering work tracked by Issue #92 is merged. Do not treat the historical implementation notes above as pending work:
+
+- Production JavaScript/CSS gzip budgets are enforced by the merged Test & Coverage workflow (PR #127).
+- Responsive image candidates and homepage image delivery changes are merged; the dated Lighthouse measurements above remain historical lab measurements, not a current performance baseline.
+- Synthetic browser traffic and its GitHub Actions workflow are merged and active. The latest verified run on current HEAD `f5c20d9393d105511e896be3f9ea94fd80b4bd3f` is [Synthetic Performance run #86](https://github.com/Thang4869/TriAD-12/actions/runs/50605427866), completed successfully on 21 December 2026.
+- The latest Test & Coverage run on that HEAD is [run #401](https://github.com/Thang4869/TriAD-12/actions/runs/50605427885), completed successfully. The latest Deploy run is [run #114](https://github.com/Thang4869/TriAD-12/actions/runs/50605427819), completed successfully.
+- Vercel staging cache policy was deployed and its response headers were verified in the dated evidence below. API responses retain `no-store`.
+- Responsive-image, bundle-budget, E2E and synthetic-journey evidence above is historical evidence with its stated test scope; it must not be represented as a fresh measurement of today's deployment.
+
+**Still not measured:** field Core Web Vitals / field INP. The recorded CrUX queries returned no eligible PHONE or DESKTOP records. Synthetic Event Timing estimates are lab-only and are not field INP. Missing CrUX data is neither PASS nor a performance failure.
+
+Issue #92's implementation scope is complete; the remaining limitation is the availability of eligible real-user Chrome field data. Keep the weekly CrUX monitor active and update this document only when a new eligible record or a materially new verified deployment measurement exists.
 
 ### CLS reservation change — corrected local post-change verification
 
