@@ -88,9 +88,9 @@ export class ContactService {
     const to = "TriAD@shop.vn";
     const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
-    Logger.debug("Opening Gmail Web with:", gmailUrl);
+    Logger.debug("Opening Gmail Web contact composer.");
 
-    window.open(gmailUrl, "_blank");
+    window.open(gmailUrl, "_blank", "noopener,noreferrer");
 
     this.showStatus("Opening Gmail... Please check your browser.", "success");
 
