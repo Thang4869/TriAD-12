@@ -112,4 +112,40 @@ describe("SupportController ticket creation and lookup handoff", () => {
       "SNe3alUnUM1FC5OkooHYOWSV75N5FeZHm93bRAv1Iy8",
     );
   });
+
+  it("prevents concurrent submissions from creating duplicate ticket replies", async () => {
+    let resolveReply;
+    const reply = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          resolveReply = resolve;
+        }),
+    );
+    const controller = new SupportController({ reply });
+    const form = document.createElement("form");
+    form.innerHTML = `
+      <input name="ticketNumber" value="SUP-2026-33185BF8">
+      <input name="accessToken" value="SNe3alUnUM1FC5OkooHYOWSV75N5FeZHm93bRAv1Iy8">
+      <textarea name="body">Additional details</textarea>
+      <button type="submit">Send reply</button>
+    `;
+    document.body.append(form);
+    document.getElementById("support-lookup-form").requestSubmit = vi.fn();
+    const event = {
+      preventDefault: vi.fn(),
+      currentTarget: form,
+    };
+
+    const firstSubmission = controller.reply(event);
+    const secondSubmission = controller.reply(event);
+
+    expect(reply).toHaveBeenCalledOnce();
+    expect(form.querySelector("button").disabled).toBe(true);
+
+    resolveReply();
+    await Promise.all([firstSubmission, secondSubmission]);
+
+    expect(form.querySelector("button").disabled).toBe(false);
+    expect(document.getElementById("support-lookup-form").requestSubmit).toHaveBeenCalledOnce();
+  });
 });
