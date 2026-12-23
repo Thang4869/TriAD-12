@@ -33,6 +33,7 @@ export class SupportController {
   constructor(service = new SupportService()) {
     this.service = service;
     this.lookupRequestSequence = 0;
+    this.isCreatingTicket = false;
   }
 
   init() {
@@ -54,7 +55,9 @@ export class SupportController {
     event.preventDefault();
     const form = event.currentTarget;
     const button = form.querySelector("button[type=submit]");
-    button.disabled = true;
+    if (this.isCreatingTicket) return;
+    this.isCreatingTicket = true;
+    if (button) button.disabled = true;
     try {
       const payload = Object.fromEntries(new FormData(form));
       const result = await this.service.create(payload);
@@ -66,7 +69,8 @@ export class SupportController {
         error.message || "Vui lòng thử lại.",
       );
     } finally {
-      button.disabled = false;
+      this.isCreatingTicket = false;
+      if (button) button.disabled = false;
     }
   }
 
