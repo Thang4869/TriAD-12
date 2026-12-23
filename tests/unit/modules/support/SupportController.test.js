@@ -20,6 +20,7 @@ describe("SupportController ticket creation and lookup handoff", () => {
         <input name="ticketNumber">
         <input name="accessToken">
       </form>
+      <div id="support-ticket-result"></div>
     `;
     window.toast = { success: vi.fn(), error: vi.fn() };
   });
@@ -148,4 +149,80 @@ describe("SupportController ticket creation and lookup handoff", () => {
     expect(form.querySelector("button").disabled).toBe(false);
     expect(document.getElementById("support-lookup-form").requestSubmit).toHaveBeenCalledOnce();
   });
+
+  it("ignores an older lookup response when a newer ticket lookup finishes first", async () => {
+    const pending = new Map();
+    const lookup = vi.fn((ticketNumber) => new Promise((resolve, reject) => {
+      pending.set(ticketNumber, { resolve, reject });
+    }));
+    const controller = new SupportController({ lookup });
+    const form = document.getElementById("support-lookup-form");
+    const ticketNumber = form.elements.namedItem("ticketNumber");
+    const accessToken = form.elements.namedItem("accessToken");
+    const event = { preventDefault: vi.fn(), currentTarget: form };
+
+    ticketNumber.value = "SUP-2026-11111111";
+    accessToken.value = "first-token";
+    const olderRequest = controller.lookup(event);
+
+    ticketNumber.value = "SUP-2026-22222222";
+    accessToken.value = "second-token";
+    const newerRequest = controller.lookup(event);
+
+    pending.get("SUP-2026-22222222").resolve({
+      ticketNumber: "SUP-2026-22222222",
+      status: "OPEN",
+      subject: "Newest ticket",
+      type: "OTHER",
+      messages: [],
+    });
+    await newerRequest;
+
+    pending.get("SUP-2026-11111111").resolve({
+      ticketNumber: "SUP-2026-11111111",
+      status: "OPEN",
+      subject: "Stale ticket",
+      type: "OTHER",
+      messages: [],
+    });
+    await olderRequest;
+
+    const result = document.getElementById("support-ticket-result");
+    expect(result.textContent).toContain("Newest ticket");
+    expect(result.textContent).not.toContain("Stale ticket");
+    expect(lookup).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not let a stale lookup failure replace a newer successful result", async () => {
+    const pending = new Map();
+    const lookup = vi.fn((ticketNumber) => new Promise((resolve, reject) => {
+      pending.set(ticketNumber, { resolve, reject });
+    }));
+    const controller = new SupportController({ lookup });
+    const form = document.getElementById("support-lookup-form");
+    const ticketNumber = form.elements.namedItem("ticketNumber");
+    const event = { preventDefault: vi.fn(), currentTarget: form };
+
+    ticketNumber.value = "SUP-2026-33333333";
+    const olderRequest = controller.lookup(event);
+
+    ticketNumber.value = "SUP-2026-44444444";
+    const newerRequest = controller.lookup(event);
+    pending.get("SUP-2026-44444444").resolve({
+      ticketNumber: "SUP-2026-44444444",
+      status: "OPEN",
+      subject: "Current result",
+      type: "OTHER",
+      messages: [],
+    });
+    await newerRequest;
+
+    pending.get("SUP-2026-33333333").reject(new Error("Network failure"));
+    await olderRequest;
+
+    const result = document.getElementById("support-ticket-result");
+    expect(result.textContent).toContain("Current result");
+    expect(result.textContent).not.toContain("Không tìm thấy phiếu");
+  });
+
 });

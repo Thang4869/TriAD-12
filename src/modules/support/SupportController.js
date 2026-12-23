@@ -32,6 +32,7 @@ const parseCopiedCredentials = (value) => {
 export class SupportController {
   constructor(service = new SupportService()) {
     this.service = service;
+    this.lookupRequestSequence = 0;
   }
 
   init() {
@@ -143,18 +144,22 @@ export class SupportController {
 
   async lookup(event) {
     event.preventDefault();
+    const requestSequence = ++this.lookupRequestSequence;
     const data = Object.fromEntries(new FormData(event.currentTarget));
     try {
       const ticket = await this.service.lookup(
         data.ticketNumber,
         data.accessToken,
       );
+      if (requestSequence !== this.lookupRequestSequence) return;
+
       document.getElementById("support-ticket-result").innerHTML =
         `<div class="rounded-xl border p-5"><div class="flex justify-between gap-2"><strong>${escapeHtml(ticket.ticketNumber)}</strong><span class="text-sm">${escapeHtml(ticket.status)}</span></div><h3 class="mt-2 font-semibold">${escapeHtml(ticket.subject)}</h3><p class="mt-1 text-sm text-slate-500">${escapeHtml(LABELS[ticket.type] || ticket.type)}</p><div class="mt-4 space-y-3">${ticket.messages.map((message) => `<div class="rounded-lg bg-slate-50 p-3"><p class="text-xs text-slate-500">${escapeHtml(message.authorName)}</p><p class="mt-1 whitespace-pre-wrap text-sm">${escapeHtml(message.body)}</p></div>`).join("")}</div><form id="support-reply-form" class="mt-4 space-y-2"><input type="hidden" name="ticketNumber" value="${escapeHtml(ticket.ticketNumber)}"><input type="hidden" name="accessToken" value="${escapeHtml(data.accessToken)}"><textarea name="body" required minlength="2" maxlength="4000" class="w-full rounded-lg border p-3" placeholder="Gửi thêm thông tin..."></textarea><button type="submit" class="rounded-lg bg-black px-4 py-2 text-white">Gửi phản hồi</button></form></div>`;
       document
         .getElementById("support-reply-form")
         ?.addEventListener("submit", (replyEvent) => this.reply(replyEvent));
     } catch {
+      if (requestSequence !== this.lookupRequestSequence) return;
       document.getElementById("support-ticket-result").textContent =
         "Không tìm thấy phiếu hoặc mã truy cập không chính xác.";
     }
