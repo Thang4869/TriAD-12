@@ -78,6 +78,7 @@ export class AdminSupportController {
       : "kanban";
     this.loadSequence = 0;
     this.detailRequestSequence = 0;
+    this.pendingStatusUpdates = new Set();
     this.searchTimer = null;
     this.isAdmin = authService.getCurrentUser()?.role === "ADMIN";
   }
@@ -721,11 +722,13 @@ export class AdminSupportController {
   }
 
   async changeStatus(status, ticketId = this.selectedId) {
-    if (this.filters.archived || !ticketId) return;
+    if (this.filters.archived || !ticketId || this.pendingStatusUpdates.has(ticketId)) return;
     const ticket = this.tickets?.find((item) => item.id === ticketId);
     if (!ticket) return;
 
     const previousStatus = ticket.status;
+    if (previousStatus === status) return;
+    this.pendingStatusUpdates.add(ticketId);
     try {
       await this.service.updateStatus(ticketId, status);
       ticket.status = status;
@@ -743,6 +746,8 @@ export class AdminSupportController {
         error.message || "Vui lòng thử lại.",
       );
       if (this.selectedId === ticketId) await this.open(ticketId);
+    } finally {
+      this.pendingStatusUpdates.delete(ticketId);
     }
   }
 
@@ -833,16 +838,17 @@ export class AdminSupportController {
   }
 
   async archiveTicket() {
+    const ticketId = this.selectedId;
     if (
-      !this.selectedId ||
+      !ticketId ||
       !window.confirm(
         "Lưu trữ phiếu đã hoàn tất? Bạn vẫn có thể khôi phục phiếu sau này.",
       )
     )
       return;
     try {
-      await this.service.archive(this.selectedId);
-      this.clearSelection();
+      await this.service.archive(ticketId);
+      if (this.selectedId === ticketId) this.clearSelection();
       await this.refresh();
       window.toast?.success(
         "Đã lưu trữ",
@@ -857,10 +863,11 @@ export class AdminSupportController {
   }
 
   async restoreArchived() {
-    if (!this.selectedId) return;
+    const ticketId = this.selectedId;
+    if (!ticketId) return;
     try {
-      await this.service.restoreArchived(this.selectedId);
-      this.clearSelection();
+      await this.service.restoreArchived(ticketId);
+      if (this.selectedId === ticketId) this.clearSelection();
       await this.refresh();
       window.toast?.success(
         "Đã khôi phục",
