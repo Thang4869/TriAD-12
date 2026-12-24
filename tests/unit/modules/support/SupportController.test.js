@@ -225,4 +225,19 @@ describe("SupportController ticket creation and lookup handoff", () => {
     expect(result.textContent).not.toContain("Không tìm thấy phiếu");
   });
 
+  it("prevents concurrent ticket creation even when no submit button is present", async () => {
+    let resolveCreate;
+    const create = vi.fn(() => new Promise((resolve) => { resolveCreate = resolve; }));
+    const controller = new SupportController({ create });
+    const form = document.createElement("form");
+    form.innerHTML = '<input name="email" value="test@example.com">';
+    const event = { preventDefault: vi.fn(), currentTarget: form };
+    const first = controller.submit(event);
+    await controller.submit(event);
+    expect(create).toHaveBeenCalledTimes(1);
+    resolveCreate({ ticketNumber: "SUP-1", accessToken: "token", emailSent: true });
+    await first;
+    expect(controller.isCreatingTicket).toBe(false);
+  });
+
 });
