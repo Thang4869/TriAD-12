@@ -26,13 +26,13 @@ const createService = () => ({
     byType: { ACCOUNT_RECOVERY: 4, ORDER_REFUND: 2, RETURN: 1, OTHER: 1 },
   }),
   list: vi.fn().mockResolvedValue({
-    tickets: [ticket],
+    tickets: [{ ...ticket, messages: [...ticket.messages] }],
     total: 1,
     page: 1,
     limit: 20,
     totalPages: 1,
   }),
-  get: vi.fn().mockResolvedValue(ticket),
+  get: vi.fn().mockResolvedValue({ ...ticket, messages: [...ticket.messages] }),
   reply: vi.fn().mockResolvedValue({ emailSent: true }),
   updateStatus: vi.fn().mockResolvedValue({ status: "IN_PROGRESS" }),
   restoreAccount: vi.fn().mockResolvedValue({}),
@@ -324,6 +324,48 @@ describe("AdminSupportController production ticket workspace", () => {
       "Đã khôi phục",
       expect.any(String),
     );
+  });
+
+  it.each([
+    ["archiveTicket", "archive", "RESOLVED"],
+    ["restoreArchived", "restoreArchived", "RESOLVED"],
+  ])("keeps a newer selection after %s finishes", async (method, endpoint, status) => {
+    let resolveMutation;
+    service[endpoint].mockImplementation(() => new Promise((resolve) => {
+      resolveMutation = resolve;
+    }));
+    service.get.mockImplementation(async (id) => ({ ...ticket, id, status }));
+    window.confirm = vi.fn().mockReturnValue(true);
+    const controller = new AdminSupportController(service);
+    await controller.init();
+    await controller.open("ticket-a");
+
+    const mutation = controller[method]();
+    await controller.open("ticket-b");
+    resolveMutation({});
+    await mutation;
+
+    expect(service[endpoint]).toHaveBeenCalledWith("ticket-a");
+    expect(controller.selectedId).toBe("ticket-b");
+    expect(document.getElementById("support-desk-detail").textContent)
+      .toContain(ticket.subject);
+  });
+
+  it("prevents overlapping status writes for the same ticket", async () => {
+    let resolveStatus;
+    service.updateStatus.mockImplementation(() => new Promise((resolve) => {
+      resolveStatus = resolve;
+    }));
+    const controller = new AdminSupportController(service);
+    await controller.init();
+
+    const first = controller.changeStatus("IN_PROGRESS", ticket.id);
+    await controller.changeStatus("WAITING_FOR_USER", ticket.id);
+    expect(service.updateStatus).toHaveBeenCalledTimes(1);
+    resolveStatus({ status: "IN_PROGRESS" });
+    await first;
+
+    expect(controller.pendingStatusUpdates.size).toBe(0);
   });
 
   it("updates a ticket when its card is dragged to another Kanban lane", async () => {
