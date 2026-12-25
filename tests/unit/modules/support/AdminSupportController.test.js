@@ -336,6 +336,7 @@ describe("AdminSupportController production ticket workspace", () => {
     await restoring;
     expect(controller.pendingArchiveMutations.size).toBe(0);
 
+    controller.selectedId = ticket.id;
     await controller.archiveTicket();
     expect(service.archive).toHaveBeenCalledTimes(2);
   });
