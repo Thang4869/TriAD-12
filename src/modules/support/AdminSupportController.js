@@ -79,6 +79,7 @@ export class AdminSupportController {
     this.loadSequence = 0;
     this.detailRequestSequence = 0;
     this.pendingStatusUpdates = new Set();
+    this.pendingReplies = new Set();
     this.searchTimer = null;
     this.isAdmin = authService.getCurrentUser()?.role === "ADMIN";
   }
@@ -679,15 +680,12 @@ export class AdminSupportController {
     event.preventDefault();
     const ticketId = this.selectedId;
     const form = event.target;
+    if (!ticketId || this.pendingReplies.has(ticketId)) return;
     const data = new FormData(form);
     const isInternal = data.get("replyMode") === "internal";
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
-
-    if (!ticketId) {
-      button.disabled = false;
-      return;
-    }
+    this.pendingReplies.add(ticketId);
 
     try {
       const result = await this.service.reply(
@@ -713,11 +711,13 @@ export class AdminSupportController {
         );
       }
     } catch (error) {
-      button.disabled = false;
       window.toast?.error(
         "Không thể gửi phản hồi",
         error.message || "Vui lòng thử lại.",
       );
+    } finally {
+      this.pendingReplies.delete(ticketId);
+      button.disabled = false;
     }
   }
 
