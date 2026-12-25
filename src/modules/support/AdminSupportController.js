@@ -868,7 +868,7 @@ export class AdminSupportController {
 
   async restoreArchived() {
     const ticketId = this.selectedId;
-    if (!ticketId || this.pendingArchiveMutations.has(ticketId)) return;
+    if (!ticketId || this.pendingArchiveMutations.has(ticketId) || this.pendingStatusUpdates.has(ticketId)) return;
     this.pendingArchiveMutations.add(ticketId);
     try {
       await this.service.restoreArchived(ticketId);
