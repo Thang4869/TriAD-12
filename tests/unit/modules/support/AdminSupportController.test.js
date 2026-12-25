@@ -306,6 +306,40 @@ describe("AdminSupportController production ticket workspace", () => {
     );
   });
 
+  it("serializes archive and restore mutations for the same ticket", async () => {
+    let resolveArchive;
+    let resolveRestore;
+    service.archive.mockImplementationOnce(
+      () => new Promise((resolve) => { resolveArchive = resolve; }),
+    );
+    service.restoreArchived.mockImplementationOnce(
+      () => new Promise((resolve) => { resolveRestore = resolve; }),
+    );
+    window.confirm = vi.fn().mockReturnValue(true);
+    const controller = new AdminSupportController(service);
+    controller.selectedId = ticket.id;
+
+    const archiving = controller.archiveTicket();
+    await controller.restoreArchived();
+    expect(service.archive).toHaveBeenCalledOnce();
+    expect(service.restoreArchived).not.toHaveBeenCalled();
+    resolveArchive({});
+    await archiving;
+    expect(controller.pendingArchiveMutations.size).toBe(0);
+
+    controller.selectedId = ticket.id;
+    const restoring = controller.restoreArchived();
+    await controller.archiveTicket();
+    expect(service.restoreArchived).toHaveBeenCalledOnce();
+    expect(service.archive).toHaveBeenCalledOnce();
+    resolveRestore({});
+    await restoring;
+    expect(controller.pendingArchiveMutations.size).toBe(0);
+
+    await controller.archiveTicket();
+    expect(service.archive).toHaveBeenCalledTimes(2);
+  });
+
   it("restores archived tickets to the active queue", async () => {
     service.get.mockResolvedValue({
       ...ticket,
