@@ -77,6 +77,7 @@ export class AdminSupportController {
       ? savedView
       : "kanban";
     this.loadSequence = 0;
+    this.summaryRequestSequence = 0;
     this.detailRequestSequence = 0;
     this.pendingStatusUpdates = new Set();
     this.pendingReplies = new Set();
@@ -275,8 +276,10 @@ export class AdminSupportController {
   }
 
   async loadSummary() {
+    const sequence = ++this.summaryRequestSequence;
     try {
       const summary = await this.service.summary();
+      if (sequence !== this.summaryRequestSequence) return;
       const status = summary.byStatus || {};
       document.getElementById("support-kpi-total").textContent = String(
         summary.total ?? 0,
@@ -301,6 +304,7 @@ export class AdminSupportController {
         );
       });
     } catch (error) {
+      if (sequence !== this.summaryRequestSequence) return;
       window.toast?.error(
         "Không thể tải thống kê",
         error.message || "Vui lòng thử tải lại.",
