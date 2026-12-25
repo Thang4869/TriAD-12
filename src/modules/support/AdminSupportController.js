@@ -80,6 +80,7 @@ export class AdminSupportController {
     this.detailRequestSequence = 0;
     this.pendingStatusUpdates = new Set();
     this.pendingReplies = new Set();
+    this.pendingArchiveMutations = new Set();
     this.searchTimer = null;
     this.isAdmin = authService.getCurrentUser()?.role === "ADMIN";
   }
@@ -839,13 +840,14 @@ export class AdminSupportController {
 
   async archiveTicket() {
     const ticketId = this.selectedId;
+    if (!ticketId || this.pendingArchiveMutations.has(ticketId)) return;
     if (
-      !ticketId ||
       !window.confirm(
         "Lưu trữ phiếu đã hoàn tất? Bạn vẫn có thể khôi phục phiếu sau này.",
       )
     )
       return;
+    this.pendingArchiveMutations.add(ticketId);
     try {
       await this.service.archive(ticketId);
       if (this.selectedId === ticketId) this.clearSelection();
@@ -859,12 +861,15 @@ export class AdminSupportController {
         "Không thể lưu trữ phiếu",
         error.message || "Vui lòng thử lại.",
       );
+    } finally {
+      this.pendingArchiveMutations.delete(ticketId);
     }
   }
 
   async restoreArchived() {
     const ticketId = this.selectedId;
-    if (!ticketId) return;
+    if (!ticketId || this.pendingArchiveMutations.has(ticketId)) return;
+    this.pendingArchiveMutations.add(ticketId);
     try {
       await this.service.restoreArchived(ticketId);
       if (this.selectedId === ticketId) this.clearSelection();
@@ -878,6 +883,8 @@ export class AdminSupportController {
         "Không thể khôi phục phiếu",
         error.message || "Vui lòng thử lại.",
       );
+    } finally {
+      this.pendingArchiveMutations.delete(ticketId);
     }
   }
 
