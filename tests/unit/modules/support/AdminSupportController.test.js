@@ -112,6 +112,36 @@ describe("AdminSupportController production ticket workspace", () => {
     );
   });
 
+  it.each(["resolve", "reject"])(
+    "keeps the latest summary when an older request completes with %s",
+    async (completion) => {
+      const controller = new AdminSupportController(service);
+      let completeOlder;
+      service.summary.mockImplementationOnce(
+        () => new Promise((resolve, reject) => {
+          completeOlder = completion === "resolve" ? resolve : reject;
+        }),
+      );
+
+      const older = controller.loadSummary();
+      const newer = controller.loadSummary();
+      await newer;
+      expect(document.getElementById("support-kpi-total").textContent).toBe("8");
+      expect(document.getElementById("support-kpi-open").textContent).toBe("3");
+
+      completeOlder(
+        completion === "resolve"
+          ? { total: 1, byStatus: { OPEN: 1 }, byType: {} }
+          : new Error("Stale summary failure"),
+      );
+      await older;
+
+      expect(document.getElementById("support-kpi-total").textContent).toBe("8");
+      expect(document.getElementById("support-kpi-open").textContent).toBe("3");
+      expect(window.toast.error).not.toHaveBeenCalled();
+    },
+  );
+
   it("ignores stale ticket detail responses when a newer ticket opens", async () => {
     const requests = new Map();
     service.get.mockImplementation(
