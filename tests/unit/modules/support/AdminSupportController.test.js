@@ -444,6 +444,32 @@ describe("AdminSupportController production ticket workspace", () => {
     );
   });
 
+  it("submits only one reply for overlapping submissions and releases the guard", async () => {
+    let resolveReply;
+    service.reply.mockImplementationOnce(
+      () => new Promise((resolve) => { resolveReply = resolve; }),
+    );
+    const controller = new AdminSupportController(service);
+    await controller.init();
+    await controller.open(ticket.id);
+    const form = document.getElementById("support-staff-reply");
+    form.elements.namedItem("body").value = "Duplicate reply guard.";
+    const event = { preventDefault: vi.fn(), target: form };
+
+    const first = controller.reply(event);
+    await controller.reply(event);
+    expect(service.reply).toHaveBeenCalledTimes(1);
+    expect(form.querySelector('button[type="submit"]').disabled).toBe(true);
+    resolveReply({ emailSent: true });
+    await first;
+
+    expect(controller.pendingReplies.size).toBe(0);
+    const refreshedForm = document.getElementById("support-staff-reply");
+    refreshedForm.elements.namedItem("body").value = "Follow-up reply.";
+    await controller.reply({ preventDefault: vi.fn(), target: refreshedForm });
+    expect(service.reply).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps a reply bound to its original ticket when staff switches tickets", async () => {
     let resolveReply;
     service.reply.mockImplementation(
