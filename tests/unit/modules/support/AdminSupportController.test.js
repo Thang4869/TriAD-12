@@ -341,6 +341,44 @@ describe("AdminSupportController production ticket workspace", () => {
     expect(service.archive).toHaveBeenCalledTimes(2);
   });
 
+  it.each(["archiveTicket", "restoreArchived"])(
+    "blocks %s and status updates while the other mutation is pending",
+    async (archiveMethod) => {
+      let resolveStatus;
+      let resolveArchive;
+      service.updateStatus.mockImplementationOnce(
+        () => new Promise((resolve) => { resolveStatus = resolve; }),
+      );
+      service[archiveMethod === "archiveTicket" ? "archive" : "restoreArchived"].mockImplementationOnce(
+        () => new Promise((resolve) => { resolveArchive = resolve; }),
+      );
+      window.confirm = vi.fn().mockReturnValue(true);
+      const controller = new AdminSupportController(service);
+      controller.tickets = [{ ...ticket, status: "OPEN" }];
+      controller.selectedId = ticket.id;
+      const endpoint = archiveMethod === "archiveTicket" ? "archive" : "restoreArchived";
+
+      const statusUpdate = controller.changeStatus("RESOLVED");
+      await controller[archiveMethod]();
+      expect(service[endpoint]).not.toHaveBeenCalled();
+      resolveStatus({});
+      await statusUpdate;
+      expect(controller.pendingStatusUpdates.size).toBe(0);
+
+      controller.selectedId = ticket.id;
+      const archiveUpdate = controller[archiveMethod]();
+      await controller.changeStatus("CLOSED");
+      expect(service.updateStatus).toHaveBeenCalledOnce();
+      resolveArchive({});
+      await archiveUpdate;
+      expect(controller.pendingArchiveMutations.size).toBe(0);
+
+      controller.selectedId = ticket.id;
+      await controller.changeStatus("CLOSED");
+      expect(service.updateStatus).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it("restores archived tickets to the active queue", async () => {
     service.get.mockResolvedValue({
       ...ticket,

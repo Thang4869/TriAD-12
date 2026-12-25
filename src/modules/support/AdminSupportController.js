@@ -723,7 +723,7 @@ export class AdminSupportController {
   }
 
   async changeStatus(status, ticketId = this.selectedId) {
-    if (this.filters.archived || !ticketId || this.pendingStatusUpdates.has(ticketId)) return;
+    if (this.filters.archived || !ticketId || this.pendingStatusUpdates.has(ticketId) || this.pendingArchiveMutations.has(ticketId)) return;
     const ticket = this.tickets?.find((item) => item.id === ticketId);
     if (!ticket) return;
 
@@ -840,7 +840,7 @@ export class AdminSupportController {
 
   async archiveTicket() {
     const ticketId = this.selectedId;
-    if (!ticketId || this.pendingArchiveMutations.has(ticketId)) return;
+    if (!ticketId || this.pendingArchiveMutations.has(ticketId) || this.pendingStatusUpdates.has(ticketId)) return;
     if (
       !window.confirm(
         "Lưu trữ phiếu đã hoàn tất? Bạn vẫn có thể khôi phục phiếu sau này.",
@@ -868,7 +868,7 @@ export class AdminSupportController {
 
   async restoreArchived() {
     const ticketId = this.selectedId;
-    if (!ticketId || this.pendingArchiveMutations.has(ticketId)) return;
+    if (!ticketId || this.pendingArchiveMutations.has(ticketId) || this.pendingStatusUpdates.has(ticketId)) return;
     this.pendingArchiveMutations.add(ticketId);
     try {
       await this.service.restoreArchived(ticketId);
