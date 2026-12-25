@@ -44,6 +44,8 @@ export class AdminManagementController {
   constructor(service = new AdminManagementService()) {
     this.service = service;
     this._bound = false;
+    this.userListRequestSequence = 0;
+    this.userDetailRequestSequence = 0;
   }
 
   async init() {
@@ -137,6 +139,7 @@ export class AdminManagementController {
         return;
       }
       if (event.target.closest("[data-close-user-detail]")) {
+        this.userDetailRequestSequence += 1;
         document
           .getElementById("admin-user-detail-modal")
           ?.classList.add("hidden");
@@ -158,6 +161,7 @@ export class AdminManagementController {
   }
 
   async loadUsers() {
+    const sequence = ++this.userListRequestSequence;
     try {
       const result = await this.service.getUsers(
         1,
@@ -165,8 +169,10 @@ export class AdminManagementController {
         this._userSearch || "",
         this._userStatus || "ALL",
       );
+      if (sequence !== this.userListRequestSequence) return;
       this.renderUsers({ status: "fulfilled", value: result });
     } catch {
+      if (sequence !== this.userListRequestSequence) return;
       this.renderUsers({ status: "rejected" });
     }
   }
@@ -233,10 +239,12 @@ export class AdminManagementController {
     const modal = document.getElementById("admin-user-detail-modal");
     const content = document.getElementById("admin-user-detail-content");
     if (!modal || !content) return;
+    const sequence = ++this.userDetailRequestSequence;
     content.textContent = "Đang tải thông tin tài khoản...";
     modal.classList.remove("hidden");
     try {
       const user = await this.service.getUser(userId);
+      if (sequence !== this.userDetailRequestSequence) return;
       const isDeleted = Boolean(user.deletedAt);
       const isLocked = Boolean(user.isSuspended) && !isDeleted;
       const currentUserId = authService.getCurrentUser()?.id;
@@ -293,6 +301,7 @@ export class AdminManagementController {
           ${accountAction ? `<div class="mt-6 border-t border-slate-100 pt-4">${accountAction}</div>` : ""}
           ${deleteConfirmation}`;
     } catch (error) {
+      if (sequence !== this.userDetailRequestSequence) return;
       content.textContent =
         error?.message || "Không thể tải thông tin tài khoản.";
     }
