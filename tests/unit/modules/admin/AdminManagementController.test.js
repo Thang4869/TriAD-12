@@ -61,6 +61,46 @@ describe("AdminManagementController user details", () => {
     controller._bindEvents();
   });
 
+  it("keeps the latest user search when an older request completes later", async () => {
+    let resolveOlder;
+    service.getUsers
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveOlder = resolve; }))
+      .mockResolvedValueOnce({ users: [createUser({ id: "new-user", firstName: "Newest" })], total: 1 });
+    controller._userSearch = "old";
+    const older = controller.loadUsers();
+    controller._userSearch = "new";
+    await controller.loadUsers();
+    resolveOlder({ users: [createUser({ id: "old-user", firstName: "Stale" })], total: 1 });
+    await older;
+    const table = document.getElementById("admin-users-table");
+    expect(table.textContent).toContain("Newest");
+    expect(table.textContent).not.toContain("Stale");
+  });
+
+  it("does not render stale user details after a newer user is selected", async () => {
+    let resolveOlder;
+    service.getUser
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveOlder = resolve; }))
+      .mockResolvedValueOnce(createUser({ id: "user-2", firstName: "Newest" }));
+    const older = controller.showUserDetails("user-1");
+    await controller.showUserDetails("user-2");
+    resolveOlder(createUser({ id: "user-1", firstName: "Stale" }));
+    await older;
+    const detail = document.getElementById("admin-user-detail-content");
+    expect(detail.textContent).toContain("Newest");
+    expect(detail.textContent).not.toContain("Stale");
+  });
+
+  it("ignores a pending detail response after the modal is closed", async () => {
+    let resolveDetail;
+    service.getUser.mockImplementationOnce(() => new Promise((resolve) => { resolveDetail = resolve; }));
+    const pending = controller.showUserDetails("user-1");
+    document.querySelector("[data-close-user-detail]").click();
+    resolveDetail(createUser({ firstName: "Late response" }));
+    await pending;
+    expect(document.getElementById("admin-user-detail-modal").classList.contains("hidden")).toBe(true);
+    expect(document.getElementById("admin-user-detail-content").textContent).not.toContain("Late response");
+  });
   it("shows an in-detail soft-delete action and requires explicit confirmation", async () => {
     await controller.showUserDetails("user-1");
 
