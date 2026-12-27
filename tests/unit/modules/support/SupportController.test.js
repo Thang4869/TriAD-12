@@ -130,6 +130,7 @@ describe("SupportController ticket creation and lookup handoff", () => {
       <textarea name="body">Additional details</textarea>
       <button type="submit">Send reply</button>
     `;
+    form.id = "support-reply-form";
     document.body.append(form);
     document.getElementById("support-lookup-form").requestSubmit = vi.fn();
     const event = {
@@ -238,6 +239,25 @@ describe("SupportController ticket creation and lookup handoff", () => {
     resolveCreate({ ticketNumber: "SUP-1", accessToken: "token", emailSent: true });
     await first;
     expect(controller.isCreatingTicket).toBe(false);
+  });
+
+  it("does not refresh a newer ticket when an older reply finishes", async () => {
+    let resolveReply;
+    const reply = vi.fn(() => new Promise((resolve) => { resolveReply = resolve; }));
+    const controller = new SupportController({ reply });
+    const form = document.createElement("form");
+    form.id = "support-reply-form";
+    form.innerHTML = '<input name="ticketNumber" value="SUP-2026-11111111"><input name="accessToken" value="old-token"><textarea name="body">Old ticket reply</textarea><button type="submit">Send</button>';
+    document.getElementById("support-ticket-result").append(form);
+    const lookupForm = document.getElementById("support-lookup-form");
+    lookupForm.requestSubmit = vi.fn();
+    const submission = controller.reply({ preventDefault: vi.fn(), currentTarget: form });
+    controller.lookupRequestSequence++;
+    form.remove();
+    resolveReply();
+    await submission;
+    expect(lookupForm.requestSubmit).not.toHaveBeenCalled();
+    expect(window.toast.success).toHaveBeenCalled();
   });
 
 });
