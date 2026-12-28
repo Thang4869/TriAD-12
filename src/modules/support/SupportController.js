@@ -174,6 +174,7 @@ export class SupportController {
     const form = event.currentTarget;
     const button = form.querySelector('button[type="submit"]');
     if (button?.disabled) return;
+    const lookupSequence = this.lookupRequestSequence;
 
     if (button) button.disabled = true;
     try {
@@ -183,7 +184,9 @@ export class SupportController {
         "Đã gửi phản hồi",
         "Nội dung đã được bổ sung vào phiếu hỗ trợ.",
       );
-      document.getElementById("support-lookup-form")?.requestSubmit();
+      if (lookupSequence === this.lookupRequestSequence && document.getElementById("support-reply-form") === form) {
+        document.getElementById("support-lookup-form")?.requestSubmit();
+      }
     } catch (error) {
       window.toast?.error(
         "Không thể gửi phản hồi",
