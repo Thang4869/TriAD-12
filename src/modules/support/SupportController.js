@@ -162,10 +162,14 @@ export class SupportController {
       document
         .getElementById("support-reply-form")
         ?.addEventListener("submit", (replyEvent) => this.reply(replyEvent));
-    } catch {
+    } catch (error) {
       if (requestSequence !== this.lookupRequestSequence) return;
-      document.getElementById("support-ticket-result").textContent =
-        "Không tìm thấy phiếu hoặc mã truy cập không chính xác.";
+      const message = error?.status === 429
+        ? "Bạn đã thử tra cứu quá nhiều lần. Vui lòng chờ rồi thử lại."
+        : error?.status === 0 || error?.status >= 500
+          ? "Không thể kết nối hoặc máy chủ đang gặp sự cố. Vui lòng thử lại."
+          : "Không tìm thấy phiếu hoặc mã truy cập không chính xác.";
+      document.getElementById("support-ticket-result").textContent = message;
     }
   }
 
