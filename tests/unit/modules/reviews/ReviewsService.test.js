@@ -157,8 +157,26 @@ describe("ReviewsService", () => {
       it("should generate unique IDs", () => {
         expect(service.generateId()).not.toBe(service.generateId());
       });
-      it("should return a string of stars", () => {
-        expect(service.renderStars(5)).toContain("ph-star");
+      it.each([
+        [0, 0],
+        [3, 3],
+        [5, 5],
+      ])("should render %i filled stars for a rating of %i", (rating, expectedFilled) => {
+        const stars = service.renderStars(rating);
+
+        expect((stars.match(/class="ph-fill ph-star/g) || []).length).toBe(
+          expectedFilled,
+        );
+        expect((stars.match(/class="ph ph-star/g) || []).length).toBe(
+          5 - expectedFilled,
+        );
+        expect(stars.match(/aria-hidden="true"/g)).toHaveLength(5);
+      });
+
+      it("should clamp ratings outside the supported range", () => {
+        expect(service.renderStars(9).match(/class="ph-fill ph-star/g")).toHaveLength(5);
+        expect(service.renderStars(-1).match(/class="ph-fill ph-star/g")).toBeNull();
+        expect(service.renderStars("invalid").match(/class="ph-fill ph-star/g")).toBeNull();
       });
     });
   });
