@@ -157,6 +157,9 @@ describe("ReviewsService", () => {
       it("should generate unique IDs", () => {
         expect(service.generateId()).not.toBe(service.generateId());
       });
+      const countIcons = (stars, iconClass) =>
+        stars.split(`class="${iconClass}`).length - 1;
+
       it.each([
         [0, 0],
         [3, 3],
@@ -164,20 +167,15 @@ describe("ReviewsService", () => {
       ])("should render %i filled stars for a rating of %i", (rating, expectedFilled) => {
         const stars = service.renderStars(rating);
 
-        expect((stars.match(/class="ph-fill ph-star/g) || []).length).toBe(
-          expectedFilled,
-        );
-        expect((stars.match(/class="ph ph-star/g) || []).length).toBe(
-          5 - expectedFilled,
-        );
-        expect(stars.match(/aria-hidden="true"/g)).toHaveLength(5);
+        expect(countIcons(stars, "ph-fill ph-star")).toBe(expectedFilled);
+        expect(countIcons(stars, "ph ph-star")).toBe(5 - expectedFilled);
+        expect(stars.split('aria-hidden="true"')).toHaveLength(6);
       });
 
       it("should clamp ratings outside the supported range", () => {
-        expect(service.renderStars(9).match(/class="ph-fill ph-star/g")).toHaveLength(5);
-        expect(service.renderStars(-1).match(/class="ph-fill ph-star/g")).toBeNull();
-        expect(service.renderStars("invalid").match(/class="ph-fill ph-star/g")).toBeNull();
-      });
-    });
+        expect(countIcons(service.renderStars(9), "ph-fill ph-star")).toBe(5);
+        expect(countIcons(service.renderStars(-1), "ph-fill ph-star")).toBe(0);
+        expect(countIcons(service.renderStars("invalid"), "ph-fill ph-star")).toBe(0);
+      });    });
   });
 });
