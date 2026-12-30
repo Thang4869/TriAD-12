@@ -105,10 +105,12 @@ export class ReviewsService {
   }
 
   renderStars(rating) {
-    let stars = "";
-    for (let i = 1; i <= 5; i++) {
-      stars += `<i class="ph-fill ph-star text-yellow-400 text-sm"></i>`;
-    }
-    return stars;
+    const normalizedRating = Math.max(0, Math.min(5, Number(rating) || 0));
+
+    return Array.from({ length: 5 }, (_, index) => {
+      const iconClass =
+        index < normalizedRating ? "ph-fill ph-star" : "ph ph-star";
+      return `<i class="${iconClass} text-yellow-400 text-sm" aria-hidden="true"></i>`;
+    }).join("");
   }
 }
