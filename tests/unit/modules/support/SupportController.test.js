@@ -226,6 +226,19 @@ describe("SupportController ticket creation and lookup handoff", () => {
     expect(result.textContent).not.toContain("Không tìm thấy phiếu");
   });
 
+  it.each([
+    [0, "Không thể kết nối hoặc máy chủ đang gặp sự cố"],
+    [503, "Không thể kết nối hoặc máy chủ đang gặp sự cố"],
+    [429, "Bạn đã thử tra cứu quá nhiều lần"],
+    [404, "Không tìm thấy phiếu hoặc mã truy cập không chính xác"],
+  ])("shows a safe lookup message for status %i", async (status, expected) => {
+    const lookup = vi.fn().mockRejectedValue({ status });
+    const controller = new SupportController({ lookup });
+    const form = document.getElementById("support-lookup-form");
+    await controller.lookup({ preventDefault: vi.fn(), currentTarget: form });
+    expect(document.getElementById("support-ticket-result").textContent).toContain(expected);
+  });
+
   it("prevents concurrent ticket creation even when no submit button is present", async () => {
     let resolveCreate;
     const create = vi.fn(() => new Promise((resolve) => { resolveCreate = resolve; }));
