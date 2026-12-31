@@ -707,4 +707,49 @@ describe("AdminSupportController production ticket workspace", () => {
     expect(window.toast.error.mock.calls[0][1]).toBe("Restore rejected");
     expect(window.toast.success).not.toHaveBeenCalled();
   });
+  it.each(["success", "failure"])(
+    "ignores a stale list %s while a new search is debouncing",
+    async (outcome) => {
+      vi.useFakeTimers();
+      try {
+        const controller = new AdminSupportController(service);
+        await controller.init();
+        let resolveList;
+        let rejectList;
+        service.list.mockImplementationOnce(
+          () => new Promise((resolve, reject) => {
+            resolveList = resolve;
+            rejectList = reject;
+          }),
+        );
+        const oldLoad = controller.load();
+        const search = document.getElementById("support-search");
+        search.value = "new search";
+        search.dispatchEvent(new Event("input", { bubbles: true }));
+        const board = document.getElementById("support-desk-list");
+        const pendingMarkup = board.innerHTML;
+
+        if (outcome === "success") {
+          resolveList({ tickets: [{ ...ticket, subject: "Stale result" }], total: 1 });
+        } else {
+          rejectList(new Error("Stale list failure"));
+        }
+        await oldLoad;
+        expect(board.innerHTML).toBe(pendingMarkup);
+
+        service.list.mockResolvedValueOnce({
+          tickets: [{ ...ticket, subject: "New search result" }],
+          total: 1,
+          totalPages: 1,
+        });
+        await vi.advanceTimersByTimeAsync(280);
+        expect(service.list).toHaveBeenLastCalledWith(
+          1, 80, expect.objectContaining({ search: "new search" }),
+        );
+        expect(board.textContent).toContain("New search result");
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 });
