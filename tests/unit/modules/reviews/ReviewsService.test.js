@@ -56,7 +56,7 @@ describe("ReviewsService", () => {
     it("should keep the current state when storage persistence fails", () => {
       const existing = [{ id: "1", name: "Existing", content: "Saved", rating: 5 }];
       service.save(existing);
-      mockLocalStorage.setItem.mockImplementation(() => {
+      mockLocalStorage.setItem.mockImplementationOnce(() => {
         throw new Error("Quota exceeded");
       });
 
@@ -78,7 +78,7 @@ describe("ReviewsService", () => {
     });
 
     it("should reject the review when storage persistence fails", () => {
-      mockLocalStorage.setItem.mockImplementation(() => {
+      mockLocalStorage.setItem.mockImplementationOnce(() => {
         throw new Error("Quota exceeded");
       });
 
