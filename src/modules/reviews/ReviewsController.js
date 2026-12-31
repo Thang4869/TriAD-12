@@ -103,12 +103,20 @@ export class ReviewsController {
       return;
     }
 
-    this.service.add({
-      name,
-      email: email || "",
-      content,
-      rating,
-    });
+    try {
+      this.service.add({
+        name,
+        email: email || "",
+        content,
+        rating,
+      });
+    } catch {
+      this.showToast(
+        "Unable to save your review. Please try again.",
+        "error",
+      );
+      return;
+    }
 
     form.reset();
     this.starRatingRenderer.reset();

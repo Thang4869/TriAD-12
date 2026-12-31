@@ -37,6 +37,12 @@ describe("ReviewsService", () => {
       expect(service.getAll()).toEqual([]);
     });
 
+    it("should ignore non-array review data from storage", () => {
+      mockLocalStorage.getItem.mockReturnValue(JSON.stringify({ invalid: true }));
+      service = new ReviewsService();
+      expect(service.getAll()).toEqual([]);
+    });
+
     it("should save reviews to storage", () => {
       const reviews = [{ id: "1", name: "Test", content: "Hi", rating: 5 }];
       service.save(reviews);
@@ -46,6 +52,21 @@ describe("ReviewsService", () => {
       );
       expect(service.getAll()).toEqual(reviews);
     });
+
+    it("should keep the current state when storage persistence fails", () => {
+      const existing = [{ id: "1", name: "Existing", content: "Saved", rating: 5 }];
+      service.save(existing);
+      mockLocalStorage.setItem.mockImplementation(() => {
+        throw new Error("Quota exceeded");
+      });
+
+      const result = service.save([
+        { id: "2", name: "New", content: "Unsaved", rating: 4 },
+      ]);
+
+      expect(result).toBe(false);
+      expect(service.getAll()).toEqual(existing);
+    });
   });
 
   describe("CRUD Operations", () => {
@@ -54,6 +75,17 @@ describe("ReviewsService", () => {
       expect(review.id).toBeDefined();
       expect(review.name).toBe("Alice");
       expect(service.getAll().length).toBe(1);
+    });
+
+    it("should reject the review when storage persistence fails", () => {
+      mockLocalStorage.setItem.mockImplementation(() => {
+        throw new Error("Quota exceeded");
+      });
+
+      expect(() =>
+        service.add({ name: "Alice", content: "Good", rating: 4 }),
+      ).toThrow("Unable to save review locally.");
+      expect(service.getAll()).toEqual([]);
     });
 
     it("should get all reviews", () => {
