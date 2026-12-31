@@ -119,6 +119,8 @@ export class AdminSupportController {
       .getElementById("support-search")
       ?.addEventListener("input", (event) => {
         this.filters.search = event.currentTarget.value.trim();
+        // Invalidate pending list responses before the debounced request starts.
+        this.loadSequence += 1;
         this.page = 1;
         this.clearSelection();
         window.clearTimeout(this.searchTimer);
