@@ -79,8 +79,8 @@ export class StarRatingRenderer {
     stars.forEach((s, i) => {
       s.className =
         i <= index
-          ? "ph-fill ph-star text-xl text-yellow-400 cursor-pointer"
-          : "ph ph-star text-xl text-gray-300 cursor-pointer hover:text-yellow-400 transition-colors";
+          ? "star-rating ph-fill ph-star text-xl text-yellow-400 cursor-pointer"
+          : "star-rating ph ph-star text-xl text-gray-300 cursor-pointer hover:text-yellow-400 transition-colors";
     });
   }
 
