@@ -280,6 +280,29 @@ describe("ReviewsController", () => {
       );
     });
 
+    it("should show an error and preserve the form when persistence fails", () => {
+      const nameInput = document.getElementById("review-name");
+      const contentInput = document.getElementById("review-content");
+      nameInput.value = "Alice";
+      contentInput.value = "Good product";
+      mockServiceInstance.add.mockImplementation(() => {
+        throw new Error("Unable to save review locally.");
+      });
+
+      const renderSpy = vi.spyOn(controller, "render");
+      const showToastSpy = vi.spyOn(controller, "showToast");
+
+      controller.handleSubmit(submitEvent);
+
+      expect(showToastSpy).toHaveBeenCalledWith(
+        "Unable to save your review. Please try again.",
+        "error",
+      );
+      expect(renderSpy).not.toHaveBeenCalled();
+      expect(nameInput.value).toBe("Alice");
+      expect(contentInput.value).toBe("Good product");
+    });
+
     it("should handle email empty (default to empty string)", () => {
       document.getElementById("review-name").value = "Bob";
       document.getElementById("review-email").value = "";

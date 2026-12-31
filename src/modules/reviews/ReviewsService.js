@@ -9,7 +9,8 @@ export class ReviewsService {
   load() {
     try {
       const data = localStorage.getItem(STORAGE_KEY);
-      this.reviews = data ? JSON.parse(data) : [];
+      const parsed = data ? JSON.parse(data) : [];
+      this.reviews = Array.isArray(parsed) ? parsed : [];
     } catch {
       this.reviews = [];
     }
@@ -17,8 +18,15 @@ export class ReviewsService {
   }
 
   save(reviews) {
-    this.reviews = reviews;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(reviews));
+    if (!Array.isArray(reviews)) return false;
+
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(reviews));
+      this.reviews = reviews;
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   getAll() {
@@ -35,8 +43,10 @@ export class ReviewsService {
       ...reviewData,
       createdAt: new Date().toISOString(),
     };
-    this.reviews.push(newReview);
-    this.save(this.reviews);
+    const nextReviews = [...this.reviews, newReview];
+    if (!this.save(nextReviews)) {
+      throw new Error("Unable to save review locally.");
+    }
     return newReview;
   }
 
