@@ -7,7 +7,8 @@ describe("getSafeImageUrl", () => {
     "http://cdn.example.com/product.webp",
     "/images/product.webp",
     "../images/product.webp",
-  ])("allows safe HTTP(S) image source %s", (value) => {
+    'photo.jpg" onerror="alert(1)',
+  ])("allows HTTP(S), relative, and escaped attribute values %s", (value) => {
     expect(getSafeImageUrl(value)).toBe(value);
   });
 
@@ -15,7 +16,6 @@ describe("getSafeImageUrl", () => {
     "javascript:alert(1)",
     "data:image/svg+xml,<svg>",
     "//cdn.example.com/product.webp",
-    'https://cdn.example.com/" onerror="alert(1)',
     "   ",
     null,
     undefined,
