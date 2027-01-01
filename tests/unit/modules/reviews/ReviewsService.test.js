@@ -29,6 +29,32 @@ describe("ReviewsService", () => {
       expect(service.getAll()).toEqual(mockData);
     });
 
+    it("filters invalid stored entries while preserving valid legacy reviews", () => {
+      const valid = { id: "1", name: "John", content: "Great", rating: 5 };
+      mockLocalStorage.getItem.mockReturnValue(JSON.stringify([
+        null, 42, [], {}, { ...valid, name: null }, { ...valid, content: " " },
+        { ...valid, rating: "5" }, { ...valid, rating: 6 },
+        { ...valid, rating: 2.5 }, { ...valid, createdAt: "invalid" }, valid,
+      ]));
+      service = new ReviewsService();
+      expect(service.getAll()).toEqual([valid]);
+      expect(service.getStats().average).toBe(5);
+      expect(mockLocalStorage.setItem).not.toHaveBeenCalled();
+    });
+
+    it("rejects invalid writes without changing state or storage", () => {
+      expect(service.save([null])).toBe(false);
+      expect(service.getAll()).toEqual([]);
+      expect(mockLocalStorage.setItem).not.toHaveBeenCalled();
+      expect(() => service.add({ name: "A", content: "B", rating: 0 }))
+        .toThrow("Unable to save review locally.");
+    });
+
+    it("handles missing or invalid dates", () => {
+      expect(service.formatDate(undefined)).toBe("Date unavailable");
+      expect(service.formatDate("invalid")).toBe("Date unavailable");
+    });
+
     it("should handle localStorage errors gracefully during load", () => {
       mockLocalStorage.getItem.mockImplementation(() => {
         throw new Error("Quota exceeded");

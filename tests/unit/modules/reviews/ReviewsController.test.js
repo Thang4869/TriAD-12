@@ -146,6 +146,14 @@ describe("ReviewsController", () => {
       expect(mockServiceInstance.getInitials).toHaveBeenCalledWith("Alice");
     });
 
+    it("escapes initials before inserting them into markup", () => {
+      const reviews = [{ name: "<img>", content: "Good", rating: 5 }];
+      mockServiceInstance.getLatest.mockReturnValue(reviews);
+      mockServiceInstance.getInitials.mockReturnValue("<");
+      controller.renderReviews(reviews);
+      expect(mockServiceInstance.escapeHtml).toHaveBeenCalledWith("<");
+    });
+
     it("should render empty state when reviews are empty", () => {
       controller.renderReviews([]);
       const grid = document.getElementById("reviews-grid");
