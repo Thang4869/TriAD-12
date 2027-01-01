@@ -101,14 +101,32 @@ export class SupportController {
       document.getElementById("support-created-access-token").textContent = "";
       document.getElementById("support-created-email-status").textContent = "";
       copyButton.onclick = null;
+      dialog.onkeydown = null;
       document
         .getElementById("support-create-form")
         ?.querySelector('button[type="submit"]')
         ?.focus();
     };
-    dialog.querySelector("[data-support-dialog-close]").onclick = close;
+    const closeButton = dialog.querySelector("[data-support-dialog-close]");
+    closeButton.onclick = close;
     dialog.onkeydown = (event) => {
-      if (event.key === "Escape") close();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const buttons = [...dialog.querySelectorAll("button:not([disabled])")];
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      if (!first) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     const copyButton = dialog.querySelector("[data-support-copy-credentials]");
     copyButton.textContent = "Sao chép cả hai mã";
@@ -129,6 +147,7 @@ export class SupportController {
         );
       }
     };
+    closeButton.focus();
   }
 
   handleCredentialPaste(event) {

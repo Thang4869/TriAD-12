@@ -50,6 +50,34 @@ describe("SupportController ticket creation and lookup handoff", () => {
     ).toContain("Đã gửi email xác nhận tạo phiếu đến customer@example.com");
   });
 
+  it("keeps keyboard focus in the dialog and restores it on Escape", () => {
+    const controller = new SupportController();
+    const submit = document.querySelector("#support-create-form button");
+    submit.focus();
+    controller.showCreatedDialog({
+      ticketNumber: "SUP-2026-33185BF8",
+      accessToken: "secret",
+      emailSent: true,
+    }, "customer@example.com");
+    const dialog = document.getElementById("support-created-dialog");
+    const close = dialog.querySelector("[data-support-dialog-close]");
+    const copy = dialog.querySelector("[data-support-copy-credentials]");
+    const press = (key, shiftKey = false) => {
+      const event = new KeyboardEvent("keydown", { key, shiftKey, bubbles: true, cancelable: true });
+      document.activeElement.dispatchEvent(event);
+      return event;
+    };
+    expect(document.activeElement).toBe(close);
+    expect(press("Tab", true).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(copy);
+    expect(press("Tab").defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(close);
+    press("Escape");
+    expect(dialog.hidden).toBe(true);
+    expect(document.activeElement).toBe(submit);
+    expect(document.getElementById("support-created-access-token").textContent).toBe("");
+  });
+
   it("copies the ticket number and secret access token with one action", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
