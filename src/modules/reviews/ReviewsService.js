@@ -10,15 +10,33 @@ export class ReviewsService {
     try {
       const data = localStorage.getItem(STORAGE_KEY);
       const parsed = data ? JSON.parse(data) : [];
-      this.reviews = Array.isArray(parsed) ? parsed : [];
+      this.reviews = Array.isArray(parsed) ? parsed.filter((review) => this.isValidReview(review)) : [];
     } catch {
       this.reviews = [];
     }
     return this.reviews;
   }
 
+  isValidReview(review) {
+    return (
+      review !== null &&
+      typeof review === "object" &&
+      !Array.isArray(review) &&
+      typeof review.name === "string" &&
+      review.name.trim().length > 0 &&
+      typeof review.content === "string" &&
+      review.content.trim().length > 0 &&
+      Number.isInteger(review.rating) &&
+      review.rating >= 1 &&
+      review.rating <= 5 &&
+      (review.createdAt === undefined ||
+        (typeof review.createdAt === "string" &&
+          Number.isFinite(Date.parse(review.createdAt))))
+    );
+  }
+
   save(reviews) {
-    if (!Array.isArray(reviews)) return false;
+    if (!Array.isArray(reviews) || !reviews.every((review) => this.isValidReview(review))) return false;
 
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(reviews));
@@ -70,9 +88,11 @@ export class ReviewsService {
 
   formatDate(dateStr) {
     const date = new Date(dateStr);
+    if (!dateStr || !Number.isFinite(date.getTime())) return "Date unavailable";
     const now = new Date();
     const diff = Math.floor((now - date) / (1000 * 60 * 60 * 24));
 
+    if (diff < 0) return "Date unavailable";
     if (diff === 0) return "Today";
     if (diff === 1) return "Yesterday";
     if (diff < 7) return `${diff} days ago`;

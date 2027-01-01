@@ -42,7 +42,7 @@ export class ReviewsController {
             <div class="bg-gray-50 p-6 rounded-2xl hover:shadow-md transition-all">
                 <div class="flex items-center gap-4 mb-4">
                     <div class="w-12 h-12 rounded-full ${this.service.getAvatarColor(review.name)} flex items-center justify-center text-white font-bold text-lg border-2 border-white shadow-sm flex-shrink-0">
-                        ${this.service.getInitials(review.name)}
+                        ${this.service.escapeHtml(this.service.getInitials(review.name))}
                     </div>
                     <div>
                         <h4 class="font-semibold">${this.service.escapeHtml(review.name)}</h4>
