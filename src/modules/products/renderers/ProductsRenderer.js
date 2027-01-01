@@ -1,6 +1,7 @@
 import { BaseRenderer } from "../../../core/base/BaseRenderer.js";
 import { formatPrice } from "../../../shared/utils/helpers.js";
 import { Logger } from "../../../core/services/Logger.js";
+import { getSafeImageUrl } from "../../../shared/utils/media.js";
 
 const HTML_ESCAPES = {
   "&": "&amp;",
@@ -15,6 +16,11 @@ function escapeHTML(value) {
     /[&<>"']/g,
     (character) => HTML_ESCAPES[character],
   );
+}
+
+function imageAttribute(value) {
+  const safeUrl = getSafeImageUrl(value);
+  return safeUrl ? 'src="' + escapeHTML(safeUrl) + '"' : "";
 }
 
 export class ProductsRenderer extends BaseRenderer {
@@ -84,7 +90,7 @@ export class ProductsRenderer extends BaseRenderer {
     div.innerHTML = `
       <div class="cursor-pointer" data-action="open-modal" data-id="${escapeHTML(product.id)}">
         <div class="bg-gray-50 p-8 relative overflow-hidden rounded-2xl shadow-inner">
-          <img src="${escapeHTML(product.image)}" 
+          <img ${imageAttribute(product.image)} 
                alt="${escapeHTML(product.name)}" 
                width="288"
                height="288"
@@ -202,7 +208,7 @@ export class ProductsRenderer extends BaseRenderer {
         class="px-4 py-3 hover:bg-gray-100 cursor-pointer flex items-center gap-3"
         data-id="${escapeHTML(p.id)}"
       >
-        <img src="${escapeHTML(p.image)}" alt="" width="40" height="40" decoding="async" class="w-10 h-10 object-contain rounded">
+        <img ${imageAttribute(p.image)} alt="" width="40" height="40" decoding="async" class="w-10 h-10 object-contain rounded">
         <div>
           <div class="font-medium text-sm">${escapeHTML(p.name)}</div>
           <div class="text-xs text-gray-500">${escapeHTML(p.color)} - ${escapeHTML(p.formattedPrice)}</div>

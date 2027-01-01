@@ -2,6 +2,7 @@ import { ModalService } from "./ModalService.js";
 import { formatPrice } from "../../shared/utils/helpers.js";
 import { EVENTS } from "../../shared/constants/Events.js";
 import { eventBus } from "../../core/services/EventBus.js";
+import { getSafeImageUrl } from "../../shared/utils/media.js";
 
 export class ModalController {
   constructor() {
@@ -99,13 +100,18 @@ export class ModalController {
     if (this.title) this.title.textContent = product.name;
     if (this.price) this.price.textContent = formatPrice(product.price);
     const images = Array.isArray(product.images)
-      ? product.images.filter((src) => typeof src === "string" && src.trim())
+      ? product.images.map(getSafeImageUrl).filter(Boolean)
       : [];
-    this.productImages = images.length > 0 ? images : [product.image].filter(Boolean);
+    const fallbackImage = getSafeImageUrl(product.image);
+    this.productImages = images.length > 0 ? images : fallbackImage ? [fallbackImage] : [];
     this._imageSelectionVersion += 1;
 
     if (this.image) {
-      this.image.src = this.productImages[0] || "";
+      if (this.productImages[0]) {
+        this.image.src = this.productImages[0];
+      } else {
+        this.image.removeAttribute("src");
+      }
       this.image.className = `w-full max-w-sm h-auto object-contain transition-opacity duration-200 opacity-100 filter ${product.filter || ""}`;
     }
     this.renderImageThumbnails();

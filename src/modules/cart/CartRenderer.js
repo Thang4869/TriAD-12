@@ -1,43 +1,6 @@
 import { formatPrice } from "../../shared/utils/helpers.js";
+import { getSafeImageUrl } from "../../shared/utils/media.js";
 
-const IMAGE_BASE_URL = "https://triad.invalid";
-
-function getSafeImageUrl(value) {
-  if (typeof value !== "string" || !value.trim()) return null;
-
-  const candidate = value.trim();
-  if (/[\x00-\x20\x7f<>"']/.test(candidate) || candidate.startsWith("//")) {
-    return null;
-  }
-
-  try {
-    const parsed = new URL(candidate, IMAGE_BASE_URL);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
-    if (!/^https?:\/\//i.test(candidate) && parsed.origin !== IMAGE_BASE_URL) {
-      return null;
-    }
-    return candidate;
-  } catch {
-    return null;
-  }
-}
-
-function appendTextElement(parent, tagName, className, value) {
-  const element = document.createElement(tagName);
-  if (className) element.className = className;
-  element.textContent = value == null ? "" : String(value);
-  parent.appendChild(element);
-  return element;
-}
-
-function createActionButton(className, action, id, label) {
-  const button = document.createElement("button");
-  button.className = className;
-  button.dataset.action = action;
-  button.dataset.id = id;
-  button.textContent = label;
-  return button;
-}
 
 export class CartRenderer {
   constructor() {
