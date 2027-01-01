@@ -19,7 +19,7 @@ function escapeHTML(value) {
 }
 
 function imageAttribute(value) {
-  const safeUrl = getSafeImageUrl(value);
+  const safeUrl = getSafeImageUrl(value, { allowAttributeCharacters: true });
   return safeUrl ? 'src="' + escapeHTML(safeUrl) + '"' : "";
 }
 

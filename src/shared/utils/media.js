@@ -1,9 +1,16 @@
 const IMAGE_BASE_URL = "https://triad.invalid";
+const UNSAFE_ATTRIBUTE_CHARACTERS = /[\x00-\x20\x7f<>"']/;
 
-export function getSafeImageUrl(value) {
+export function getSafeImageUrl(value, { allowAttributeCharacters = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return null;
 
   const candidate = value.trim();
+  if (
+    !allowAttributeCharacters &&
+    UNSAFE_ATTRIBUTE_CHARACTERS.test(candidate)
+  ) {
+    return null;
+  }
   if (candidate.startsWith("//")) return null;
 
   try {

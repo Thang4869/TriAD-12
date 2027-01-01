@@ -7,9 +7,14 @@ describe("getSafeImageUrl", () => {
     "http://cdn.example.com/product.webp",
     "/images/product.webp",
     "../images/product.webp",
-    'photo.jpg" onerror="alert(1)',
-  ])("allows HTTP(S), relative, and escaped attribute values %s", (value) => {
+  ])("allows safe HTTP(S) image source %s", (value) => {
     expect(getSafeImageUrl(value)).toBe(value);
+  });
+
+  it("allows attribute characters only when the caller escapes the URL", () => {
+    const value = 'photo.jpg" onerror="alert(1)';
+    expect(getSafeImageUrl(value)).toBeNull();
+    expect(getSafeImageUrl(value, { allowAttributeCharacters: true })).toBe(value);
   });
 
   it.each([
