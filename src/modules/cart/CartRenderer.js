@@ -2,6 +2,24 @@ import { formatPrice } from "../../shared/utils/helpers.js";
 import { getSafeImageUrl } from "../../shared/utils/media.js";
 
 
+function appendTextElement(parent, tagName, className, value) {
+  const element = document.createElement(tagName);
+  if (className) element.className = className;
+  element.textContent = value == null ? "" : String(value);
+  parent.appendChild(element);
+  return element;
+}
+
+function createActionButton(className, action, id, label) {
+  const button = document.createElement("button");
+  button.className = className;
+  button.dataset.action = action;
+  button.dataset.id = id;
+  button.textContent = label;
+  return button;
+}
+
+
 export class CartRenderer {
   constructor() {
     this.container = document.querySelector(".cart-scroll");
